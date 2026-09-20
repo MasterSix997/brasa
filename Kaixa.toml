@@ -12,9 +12,12 @@ msvc-runtime = "static"
 name = "brasa"
 version = "0.1.0-dev"
 resolver = "cmake"
+examples = ["examples"]
 
 [lib]
 type = "interface"
 
 [public-dependencies]
+brasa_core = { version = "^0.1.0-dev" }
 brasa_ecs = { version = "^0.1.0-dev" }
+brasa_log = { version = "^0.1.0-dev" }

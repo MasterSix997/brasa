@@ -1,0 +1,3 @@
+[[example]]
+name = "log_functions"
+sources = ["diagnostics/log_functions.cpp"]

@@ -38,3 +38,16 @@ consumer.patch-targets.benchmark_main.compile-options = [
 ]
 consumer.aliases.google_benchmark = "benchmark::benchmark_main"
 products.default = "google_benchmark"
+
+[[provider.package]]
+name = "cpptrace"
+version = "1.0.4"
+source.driver = "git"
+source.url = "https://github.com/jeremy-rifkin/cpptrace.git"
+source.tag = "v1.0.4"
+consumer.resolver = "cmake"
+consumer.mode = "add-subdirectory"
+consumer.options.CPPTRACE_BUILD_TESTING = false
+consumer.options.CPPTRACE_BUILD_BENCHMARKING = false
+consumer.options.CPPTRACE_BUILD_TOOLS = false
+products.default = "cpptrace::cpptrace"

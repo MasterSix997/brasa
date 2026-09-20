@@ -18,8 +18,12 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 add_library(brasa INTERFACE)
 
 target_link_libraries(brasa INTERFACE
+    [[$<BUILD_INTERFACE:brasa_core>]]
+    [[$<INSTALL_INTERFACE:brasa_core::brasa_core>]]
     [[$<BUILD_INTERFACE:brasa_ecs>]]
     [[$<INSTALL_INTERFACE:brasa_ecs::brasa_ecs>]]
+    [[$<BUILD_INTERFACE:brasa_log>]]
+    [[$<INSTALL_INTERFACE:brasa_log::brasa_log>]]
 )
 
 set_property(TARGET brasa PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -35,7 +39,23 @@ install(TARGETS brasa EXPORT brasaTargets
     INCLUDES DESTINATION include
 )
 
-file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/brasaConfig.cmake" "include(CMakeFindDependencyMacro)\nfind_dependency(brasa_ecs REQUIRED)\ninclude(\"\${CMAKE_CURRENT_LIST_DIR}/brasaTargets.cmake\")\n")
+add_executable(log_functions
+    [[examples/diagnostics/log_functions.cpp]]
+)
+
+target_link_libraries(log_functions PRIVATE
+    [[brasa]]
+)
+
+set_property(TARGET log_functions PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+target_compile_features(log_functions PRIVATE cxx_std_20)
+
+set_target_properties(log_functions PROPERTIES CXX_EXTENSIONS OFF)
+
+set_target_properties(log_functions PROPERTIES EXCLUDE_FROM_ALL TRUE)
+
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/brasaConfig.cmake" "include(CMakeFindDependencyMacro)\nfind_dependency(brasa_core REQUIRED)\nfind_dependency(brasa_ecs REQUIRED)\nfind_dependency(brasa_log REQUIRED)\ninclude(\"\${CMAKE_CURRENT_LIST_DIR}/brasaTargets.cmake\")\n")
 install(EXPORT brasaTargets FILE brasaTargets.cmake NAMESPACE brasa:: DESTINATION lib/cmake/brasa)
 include(CMakePackageConfigHelpers)
 write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/brasaConfigVersion.cmake" VERSION 0.1.0 COMPATIBILITY SameMajorVersion)

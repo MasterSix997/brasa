@@ -1,0 +1,22 @@
+[package]
+name = "brasa_log"
+version = "0.1.0-dev"
+resolver = "cmake"
+
+[lib]
+type = "static"
+sources = ["brasa_log/**/*.cpp"]
+headers = ["brasa_log/**/*.hpp"]
+public-headers = ["brasa_log/brasa_log.hpp"]
+public-include = ["."]
+
+[public-dependencies]
+brasa_core = { version = "^0.1.0-dev" }
+
+[lib.public-defines]
+NOMINMAX = true # To compile in windows. `windows.h` define `min()` and `max()` pre-processed macro.
+
+[[test]]
+name = "brasa_log.tests"
+sources = ["tests/*.cpp"]
+framework = "googletest"
