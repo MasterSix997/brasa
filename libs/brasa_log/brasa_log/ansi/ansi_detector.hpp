@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdlib>
+#include <cstring>
 #include <stdio.h>
 
 #ifdef _WIN32
@@ -60,7 +61,7 @@ inline bool supports_ansi()
 
 #ifndef _WIN32
     const char* term = std::getenv("TERM");
-    if (!term || strcmp(term, "dumb") == 0)
+    if (!term || std::strcmp(term, "dumb") == 0)
         return false;
 
     return true;
