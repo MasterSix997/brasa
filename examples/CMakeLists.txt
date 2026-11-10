@@ -1,0 +1,7 @@
+if(TARGET brasa::log)
+    add_executable(log_functions diagnostics/log_functions.cpp)
+    target_link_libraries(log_functions PRIVATE brasa::log)
+    set_target_properties(log_functions PROPERTIES CXX_EXTENSIONS OFF)
+else()
+    message(STATUS "Brasa log_functions skipped: log is not selected")
+endif()

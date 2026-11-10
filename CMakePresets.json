@@ -1,0 +1,21 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 28, "patch": 0 },
+  "include": ["cmake/BrasaPresets.json"],
+  "configurePresets": [
+    { "name": "debug", "inherits": "brasa-configure-debug" },
+    { "name": "release", "inherits": "brasa-configure-release" },
+    { "name": "benchmarks", "inherits": "release", "cacheVariables": { "BRASA_BUILD_BENCHMARKS": "ON" } },
+    { "name": "examples", "inherits": "debug", "cacheVariables": { "BRASA_BUILD_EXAMPLES": "ON" } }
+  ],
+  "buildPresets": [
+    { "name": "debug", "inherits": "brasa-build-base", "configurePreset": "debug" },
+    { "name": "release", "inherits": "brasa-build-base", "configurePreset": "release" },
+    { "name": "benchmarks", "inherits": "brasa-build-base", "configurePreset": "benchmarks" },
+    { "name": "examples", "inherits": "brasa-build-base", "configurePreset": "examples" }
+  ],
+  "testPresets": [
+    { "name": "debug", "inherits": "brasa-test-base", "configurePreset": "debug" },
+    { "name": "release", "inherits": "brasa-test-base", "configurePreset": "release" }
+  ]
+}

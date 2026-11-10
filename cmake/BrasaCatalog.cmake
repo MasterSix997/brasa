@@ -1,0 +1,6 @@
+include("${BRASA_SOURCE_DIR}/cmake/dependencies/cpptrace.cmake")
+include("${BRASA_SOURCE_DIR}/cmake/dependencies/googletest.cmake")
+include("${BRASA_SOURCE_DIR}/cmake/dependencies/benchmark.cmake")
+include("${BRASA_SOURCE_DIR}/libs/brasa_core/module.cmake")
+include("${BRASA_SOURCE_DIR}/libs/brasa_error/module.cmake")
+include("${BRASA_SOURCE_DIR}/libs/brasa_log/module.cmake")

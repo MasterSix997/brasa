@@ -1,0 +1,38 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "brasa-configure-base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "BRASA_MODULES": "all",
+        "BRASA_BUILD_TESTS": "ON",
+        "BRASA_FEATURE_CORE_CPPTRACE": "ON",
+        "BRASA_FEATURE_ERROR_FAULT": "ON",
+        "BRASA_FEATURE_ERROR_CRASH": "ON",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+      }
+    },
+    {
+      "name": "brasa-configure-debug",
+      "hidden": true,
+      "inherits": "brasa-configure-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "brasa-configure-release",
+      "hidden": true,
+      "inherits": "brasa-configure-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "brasa-build-base", "hidden": true, "jobs": 2 }
+  ],
+  "testPresets": [
+    { "name": "brasa-test-base", "hidden": true, "output": { "outputOnFailure": true } }
+  ]
+}

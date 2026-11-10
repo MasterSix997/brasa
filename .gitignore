@@ -3,10 +3,6 @@
 /build-*/
 /cmake-build-*/
 
-# Kaixa
-.kaixa/
-Kaixa.user.toml
-
 # Misc
 *.o
 *.a
@@ -14,4 +10,6 @@ Kaixa.user.toml
 *.pdb
 *.ilk
 .cache/
+.idea/
 compile_commands.json
+CMakeUserPresets.json

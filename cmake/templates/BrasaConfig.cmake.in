@@ -1,0 +1,31 @@
+@PACKAGE_INIT@
+
+set(Brasa_FOUND TRUE)
+set(Brasa_BUILD_ID "@BRASA_BUILD_ID@")
+set(Brasa_DEVELOPMENT_VERSION "@BRASA_DEVELOPMENT_VERSION@")
+@BRASA_COMPONENT_MAP@
+
+if(NOT Brasa_FIND_COMPONENTS)
+    set(Brasa_FOUND FALSE)
+    set(Brasa_NOT_FOUND_MESSAGE "Specify Brasa COMPONENTS, or find an individual package such as BrasaCore")
+    return()
+endif()
+
+foreach(_Brasa_component IN LISTS Brasa_FIND_COMPONENTS)
+    set(Brasa_${_Brasa_component}_FOUND FALSE)
+    if(DEFINED _Brasa_package_${_Brasa_component})
+        set(_Brasa_package "${_Brasa_package_${_Brasa_component}}")
+        find_package(${_Brasa_package} @Brasa_VERSION@ EXACT QUIET CONFIG
+            PATHS "${CMAKE_CURRENT_LIST_DIR}/.." NO_DEFAULT_PATH
+        )
+        if(${_Brasa_package}_FOUND)
+            set(Brasa_${_Brasa_component}_FOUND TRUE)
+        endif()
+    endif()
+
+    if(NOT Brasa_${_Brasa_component}_FOUND AND Brasa_FIND_REQUIRED_${_Brasa_component})
+        set(Brasa_NOT_FOUND_MESSAGE "Required Brasa component '${_Brasa_component}' is unknown, missing or has unsatisfied dependencies")
+    endif()
+endforeach()
+
+check_required_components(Brasa)
