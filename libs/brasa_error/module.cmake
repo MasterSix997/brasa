@@ -1,0 +1,8 @@
+brasa_declare_module(error TARGET brasa_error PACKAGE BrasaError)
+brasa_declare_feature(error_c_api DEFAULT OFF)
+brasa_declare_feature(error_fault DEFAULT ON)
+brasa_declare_feature(error_crash DEFAULT ${BRASA_FEATURE_ERROR_FAULT})
+if(BRASA_FEATURE_ERROR_CRASH AND NOT BRASA_FEATURE_ERROR_FAULT)
+    message(FATAL_ERROR "Brasa feature error_crash requires error_fault")
+endif()
+brasa_module_dependency(error MODULE core SCOPE PUBLIC)
