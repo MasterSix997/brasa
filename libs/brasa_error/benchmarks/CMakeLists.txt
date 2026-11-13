@@ -1,0 +1,5 @@
+brasa_make_external(benchmark)
+
+add_executable(brasa_error_benchmarks error_benchmarks.cpp)
+target_link_libraries(brasa_error_benchmarks PRIVATE brasa::error benchmark::benchmark_main)
+set_target_properties(brasa_error_benchmarks PROPERTIES CXX_EXTENSIONS OFF)
