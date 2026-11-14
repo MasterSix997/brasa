@@ -14,6 +14,13 @@ include("${BRASA_SOURCE_DIR}/cmake/internal/BrasaDependencies.cmake")
 include("${BRASA_SOURCE_DIR}/cmake/internal/BrasaInstall.cmake")
 include("${BRASA_SOURCE_DIR}/cmake/BrasaCatalog.cmake")
 
+foreach(extra_catalog IN LISTS BRASA_EXTRA_CATALOGS)
+    if(NOT EXISTS "${extra_catalog}")
+        message(FATAL_ERROR "Brasa: extra catalog not found: ${extra_catalog}")
+    endif()
+    include("${extra_catalog}")
+endforeach()
+
 brasa_resolve()
 
 if(NOT BRASA_BUILD_ID)
@@ -37,6 +44,17 @@ foreach(module IN LISTS modules)
         message(FATAL_ERROR "Brasa ${module}: missing materialization")
     endif()
 endforeach()
+
+add_library(brasa INTERFACE)
+add_library(brasa::brasa ALIAS brasa)
+
+get_property(enabled_modules GLOBAL PROPERTY BRASA_ORDER)
+
+foreach (module IN LISTS enabled_modules)
+    target_link_libraries(brasa INTERFACE brasa::${module})
+endforeach ()
+
+set_property(TARGET brasa PROPERTY BRASA_ENABLED_MODULES "${enabled_modules}")
 
 if(BRASA_BUILD_EXAMPLES)
     add_subdirectory(examples)
