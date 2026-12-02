@@ -61,9 +61,17 @@ namespace brasa::err {
     }
 }
 
+// Native MSVC warns (C4127) on a constant condition, so it tests through assert_fails. Other compilers test the condition
+// directly: the call would hide from GCC that the condition is false after a [[noreturn]] failure.
+#if defined(_MSC_VER) && !defined(__clang__)
+    #define IMPL_ERR_ASSERT_FAILS(condition) ::brasa::err::detail::assert_fails(static_cast<bool>(condition))
+#else
+    #define IMPL_ERR_ASSERT_FAILS(condition) (!static_cast<bool>(condition))
+#endif
+
 #define IMPL_ERR_ASSERT(kind, condition, ...) \
     do { \
-        if (::brasa::err::detail::assert_fails(static_cast<bool>(condition))) [[unlikely]] \
+        if (IMPL_ERR_ASSERT_FAILS(condition)) [[unlikely]] \
             ::brasa::err::detail::assert_failed( \
                 ::brasa::err::FaultKind::kind, \
                 #condition, \
@@ -85,7 +93,7 @@ namespace brasa::err {
 /// @note Message arguments are checked but never evaluated or formatted.
 #define ERR_ASSERT_INTEGRITY(condition, ...)                                                                                               \
     do {                                                                                                                                   \
-        if (::brasa::err::detail::assert_fails(static_cast<bool>(condition))) [[unlikely]] {                                               \
+        if (IMPL_ERR_ASSERT_FAILS(condition)) [[unlikely]] {                                                                           \
             ::brasa::err::detail::integrity_failed(#condition, ::std::source_location::current());                                         \
         }                                                                                                                                  \
         if constexpr (false) {                                                                                                             \
