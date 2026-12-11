@@ -87,7 +87,7 @@ extern "C" __attribute__((visibility("default"))) int sigaction(
     return original(signal, action, previous);
 }
 
-extern "C" __attribute__((visibility("default"))) int backtrace(void** frames, int size) noexcept {
+extern "C" __attribute__((visibility("default"))) int backtrace(void** frames, int size) {
     if (g_forbid_unwind.load())
         std::_Exit(23);
 
