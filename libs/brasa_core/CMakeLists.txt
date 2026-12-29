@@ -6,6 +6,7 @@ target_sources(brasa_core PRIVATE
     brasa_core/memory/allocator.cpp
     brasa_core/memory/counting_allocator.cpp
     brasa_core/memory/scratch_arena.cpp
+    brasa_core/string_view.cpp
 )
 
 target_sources(brasa_core PUBLIC
@@ -21,8 +22,14 @@ target_sources(brasa_core PUBLIC
         brasa_core/type/type_id.hpp
 
         brasa_core/c/allocator.h
+        brasa_core/c/span.h
+        brasa_core/c/string_view.h
 
         brasa_core/relocatable.hpp
+        brasa_core/optional.hpp
+        brasa_core/span.hpp
+        brasa_core/std_interop.hpp
+        brasa_core/string_view.hpp
         brasa_core/unique.hpp
         brasa_core/memory/allocator.hpp
         brasa_core/memory/counting_allocator.hpp
