@@ -49,12 +49,11 @@ namespace brasa::log {
     [[nodiscard]] inline std::string format_frame(const stacktrace::StackFrame& frame) {
         std::string s;
         if (!frame.file_path.empty())
-            s = std::format("{}:{}", frame.file_path, frame.line);
-
-        if (frame.column.has_value())
-            s += std::format(":{}", *frame.column);
-        else
-            s += ":0";
+            s = std::format("{}:{}:{}", frame.file_path, frame.line, frame.column.value_or(0));
+        else if (frame.module_name.has_value())
+            s = *frame.module_name;
+        else if (frame.instruction_address.has_value())
+            s = *frame.instruction_address;
 
         if (frame.function_name.has_value()) {
             if (!s.empty())

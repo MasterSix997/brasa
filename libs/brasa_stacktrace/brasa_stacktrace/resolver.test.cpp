@@ -14,6 +14,7 @@ using namespace brasa;
 #if defined(BRASA_CPPTRACE_ENABLED)
 namespace {
     volatile std::uintptr_t g_return_address = 0;
+    // Written on the line after a call, so that the return address can belong to that line instead of the line of the call.
     volatile int g_next_statement = 0;
 
 #if defined(_MSC_VER)
@@ -29,13 +30,23 @@ namespace {
 #endif
 
 TEST(Resolver, ResolveTrace_KeepsOrderAndAddressOfUnknownCode) {
-    // Use small addresses to keep the fixture independent of loaded modules and debug symbols.
+    // No module is loaded at such low addresses, so the lookup finds nothing.
     const std::uintptr_t addresses[] = {0x20, 0x10};
 
     const auto trace = stacktrace::resolve_trace(addresses);
 
     ASSERT_EQ(trace.size(), 2u);
     EXPECT_EQ(trace.frames[0].instruction_address, "0x20");
+    EXPECT_EQ(trace.frames[1].instruction_address, "0x10");
+}
+
+TEST(Resolver, ResolveTrace_KeepsZeroAddress) {
+    const std::uintptr_t addresses[] = {0x0, 0x10};
+
+    const auto trace = stacktrace::resolve_trace(addresses);
+
+    ASSERT_EQ(trace.size(), 2u);
+    EXPECT_EQ(trace.frames[0].instruction_address, "0x0");
     EXPECT_EQ(trace.frames[1].instruction_address, "0x10");
 }
 
@@ -71,6 +82,17 @@ TEST(Resolver, CaptureTrace_KeepsAddressOfEveryFrame) {
     EXPECT_TRUE(std::ranges::all_of(trace.frames, [](const stacktrace::StackFrame& frame) {
         return frame.instruction_address.has_value() && frame.instruction_address != "0x0";
     }));
+}
+
+TEST(Resolver, CaptureTrace_DoesNotReportModuleAsSourceFile) {
+    // The oldest frames belong to the system, which has no source information.
+    const auto trace = stacktrace::capture_trace();
+
+    for (const auto& frame : trace.frames) {
+        EXPECT_FALSE(frame.file_path.ends_with(".exe") || frame.file_path.ends_with(".dll") || frame.file_path.ends_with(".DLL"))
+            << frame.file_path;
+        EXPECT_TRUE(frame.file_path.empty() || !frame.module_name.has_value());
+    }
 }
 
 TEST(Resolver, ResolveTrace_FindsLineOfTheCall) {

@@ -1,7 +1,9 @@
 #pragma once
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace brasa::stacktrace {
@@ -11,10 +13,10 @@ namespace brasa::stacktrace {
         External,
     };
 
-    /// @brief Carries one native, script or external frame for diagnostics.
+    /// @brief Describes one frame of a stack trace.
     ///
-    /// Producers can supply partial frames. Check which fields are available before displaying a function or source location.
-    /// An empty `file_path` means the file is unknown, and a zero `line` means the line is unknown.
+    /// A frame can be incomplete. An empty `file_path`, a zero `line` or an empty optional means that the value is unknown.
+    /// `module_name` is the path of the executable or library that contains the code. It is filled only if the source file is unknown.
     struct StackFrame {
         StackFrameSource source = StackFrameSource::Native;
 
@@ -25,15 +27,11 @@ namespace brasa::stacktrace {
         std::optional<std::string> function_name = {};
         std::optional<std::string> module_name = {};
         std::optional<std::string> instruction_address = {};
-        std::optional<std::string> code_snippet = {};
-
-        std::optional<std::string> symbol_name = {};
-        std::optional<std::string> source_name = {};
     };
 
-    /// @brief Owns the frames of a diagnostic stack.
+    /// @brief Stores the frames of a call stack, from newest to oldest.
     ///
-    /// The first frame is the newest. `add_frame()` appends without reordering, so add frames from newest to oldest.
+    /// `add_frame()` appends to the end, so the newest frame must be added first.
     struct StackTrace {
         std::vector<StackFrame> frames;
 
@@ -50,14 +48,14 @@ namespace brasa::stacktrace {
         }
     };
 
-    /// @brief Supplies diagnostic stack traces from a live or stored source.
+    /// @brief Provides stack traces, either captured on demand or stored earlier.
     class IStackTraceProvider {
     public:
         virtual ~IStackTraceProvider() = default;
 
-        /// @brief Returns an owned trace with the newest frame first.
+        /// @brief Returns a stack trace with the newest frame first.
         ///
-        /// The caller can keep the trace after the provider is destroyed. The trace can be empty when no frames are available.
+        /// @return An empty trace if no frames are available.
         [[nodiscard]] virtual StackTrace capture() const = 0;
     };
 }

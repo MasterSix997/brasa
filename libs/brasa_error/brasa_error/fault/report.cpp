@@ -75,6 +75,10 @@ namespace brasa::err {
                         out += ':';
                         append_number(out, frame.line);
                         out += ')';
+                    } else if (frame.module_name) {
+                        out += " (";
+                        out += *frame.module_name;
+                        out += ')';
                     }
                 } else if (frame.instruction_address) {
                     out += *frame.instruction_address;

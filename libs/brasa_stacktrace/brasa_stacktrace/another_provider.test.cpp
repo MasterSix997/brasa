@@ -9,7 +9,7 @@
 using namespace brasa;
 
 namespace {
-    // Use line numbers as frame markers so the test can check order without capturing a live stack.
+    // The line numbers identify the frames, so that the test can check their order.
     std::shared_ptr<stacktrace::IStackTraceProvider> provider_of(uint32_t first_line, uint32_t second_line) {
         stacktrace::StackTrace trace;
         trace.add_frame({.line = first_line});

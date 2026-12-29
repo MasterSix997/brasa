@@ -105,8 +105,8 @@ BRASA_ERROR_API const brasa_error* brasa_error_cause(const brasa_error* error) B
 
 /// @brief Writes a null-terminated description, truncating it to fit the caller's buffer.
 /// The input error and output buffer are borrowed for the call.
-/// @pre buffer points to size writable bytes, or size is zero and buffer may be NULL.
 /// @return The full description length, excluding the terminator. A zero size writes nothing.
+/// @pre buffer points to size writable bytes, or size is zero and buffer may be NULL.
 BRASA_ERROR_API size_t brasa_error_describe(const brasa_error* error, char* buffer, size_t size) BRASA_ERROR_NOEXCEPT;
 
 /// @brief Transfers ownership out of the error borrowed for this call and zeroes the source.

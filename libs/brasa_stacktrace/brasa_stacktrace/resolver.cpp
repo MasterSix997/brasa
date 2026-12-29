@@ -1,5 +1,6 @@
 #include <brasa_stacktrace/resolver.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdio>
 #include <string>
@@ -31,7 +32,7 @@ namespace brasa::stacktrace {
 
 #ifdef BRASA_CPPTRACE_ENABLED
         // A return address points to the instruction after the call, which can belong to the next line or even to another function.
-        // cpptrace looks up the address before it, which is inside the call.
+        // cpptrace expects the address one byte earlier, which is still inside the call instruction.
         std::uintptr_t call_address(std::uintptr_t address) {
             return address == 0 ? 0 : address - 1;
         }
@@ -40,10 +41,21 @@ namespace brasa::stacktrace {
             return address == 0 ? 0 : address + 1;
         }
 
+        // Without a source file, some cpptrace backends put the path of the module in `filename`.
+        bool has_module_as_file(const cpptrace::stacktrace_frame& frame) {
+            if (frame.line.has_value() || frame.filename.empty())
+                return false;
+
+            cpptrace::raw_trace call;
+            call.frames.push_back(frame.raw_address);
+            const auto objects = call.resolve_object_trace();
+            return !objects.frames.empty() && objects.frames[0].object_path == frame.filename;
+        }
+
         StackTrace resolve_calls(const cpptrace::raw_trace& calls) {
             const auto resolved = calls.resolve();
 
-            // cpptrace returns no frames when the lookup fails. The addresses can still be resolved later, outside the process.
+            // cpptrace returns no frames if the lookup fails. Keep the addresses, which an external tool can still resolve.
             if (resolved.frames.empty()) {
                 std::vector<std::uintptr_t> addresses;
                 addresses.reserve(calls.frames.size());
@@ -58,7 +70,11 @@ namespace brasa::stacktrace {
             for (const auto& source: resolved.frames) {
                 StackFrame frame;
                 frame.instruction_address = address_text(return_address(source.raw_address));
-                frame.file_path = source.filename;
+                if (has_module_as_file(source))
+                    frame.module_name = source.filename;
+                else
+                    frame.file_path = source.filename;
+
                 frame.line = source.line.value_or(0);
                 if (source.column.has_value())
                     frame.column = source.column.value();
@@ -69,9 +85,13 @@ namespace brasa::stacktrace {
                 trace.add_frame(std::move(frame));
             }
 
-            // Inlined calls come without an address, just before the frame of the function that contains them.
+            // cpptrace places inlined calls just before the function that contains them and gives them no address.
+            // Going from last to first copies the address of that function through several levels of inlining.
+            // It can also lose the inline mark, which leaves only the missing address, unless the caller asked for address zero.
+            const bool zero_requested = std::ranges::find(calls.frames, cpptrace::frame_ptr{0}) != calls.frames.end();
             for (std::size_t index = trace.frames.size() - 1; index > 0; --index) {
-                if (resolved.frames[index - 1].is_inline)
+                const auto& source = resolved.frames[index - 1];
+                if (source.is_inline || (source.raw_address == 0 && !zero_requested))
                     trace.frames[index - 1].instruction_address = trace.frames[index].instruction_address;
             }
 
@@ -80,9 +100,9 @@ namespace brasa::stacktrace {
 #endif
     }
 
-    StackTrace capture_trace([[maybe_unused]] uint32_t skip, const std::source_location&) {
+    StackTrace capture_trace([[maybe_unused]] uint32_t skip) {
 #ifdef BRASA_CPPTRACE_ENABLED
-        // This function is a frame too, and does not count toward the caller's `skip`.
+        // Adds one to also skip the frame of `capture_trace()` itself.
         return resolve_calls(cpptrace::generate_raw_trace(static_cast<std::size_t>(skip) + 1));
 #else
         return StackTrace{};

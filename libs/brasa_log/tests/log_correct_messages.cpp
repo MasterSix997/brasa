@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <brasa_log/brasa_log.hpp>
 #include <brasa_log/sinks/console_sink.hpp>
+#include <brasa_log/sinks/stack_trace_format.hpp>
 #include <brasa_core/memory.hpp>
 
 using namespace brasa;
@@ -186,6 +187,16 @@ TEST(ConsoleLogSink, LogWithStackTrace_CorrectlyFormattedLog) {
         "├─ Test/Directory/SubDirectory/file.cpp:100:10 in CalledFunction()\n"
         "└─ Test/Directory/SubDirectory/file.cpp:115:10 in CalledTwo(int)\n"
     );
+}
+
+TEST(StackTraceFormat, FrameWithoutSourceFile_ShowsWhatIsKnown) {
+    EXPECT_EQ(log::format_frame({.function_name = "Function()"}), "Function()");
+    EXPECT_EQ(log::format_frame({.function_name = "Function()", .instruction_address = "0x10"}), "0x10 in Function()");
+    EXPECT_EQ(
+        log::format_frame({.function_name = "Function()", .module_name = "game.dll", .instruction_address = "0x10"}),
+        "game.dll in Function()"
+    );
+    EXPECT_EQ(log::format_frame({}), "<unknown>");
 }
 
 TEST(Logger, CallLogger_PassAllLogRecordsCorrectly) {

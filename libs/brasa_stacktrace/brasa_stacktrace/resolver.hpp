@@ -1,28 +1,31 @@
 #pragma once
 #include <brasa_stacktrace/stack_trace.hpp>
 #include <cstdint>
-#include <source_location>
 #include <span>
 
 namespace brasa::stacktrace {
-    /// @brief Captures and resolves the calling thread's native stack.
+    /// @brief Captures the native stack of the calling thread and looks up the function and source line of each frame.
     ///
-    /// `skip` omits caller frames starting with the newest. Use it to start the trace above a diagnostic wrapper.
-    /// The source location argument is ignored, so it does not supply a fallback frame.
+    /// The trace starts at the caller.
+    /// `instruction_address` holds the return address in hexadecimal, even if the function and the source line are unknown.
     ///
-    /// Each frame has the return address of its call in `instruction_address`, even when the function name or source location is unknown.
-    ///
-    /// @return An empty trace without cpptrace (`BRASA_FEATURE_STACKTRACE_CPPTRACE` off).
-    [[nodiscard]] StackTrace capture_trace(uint32_t skip = 0, const std::source_location& = std::source_location::current());
+    /// @param skip Number of frames to remove, starting from the newest, for example to hide a logging wrapper.
+    /// An inlined function does not count, because it shares the frame of the function that contains it.
+    /// @return An empty trace if the library was built without native stack capture.
+    /// @note Cost: searches the debug information for every frame. To defer that work, store the return addresses and
+    /// call `resolve_trace()` when the trace is needed.
+    [[nodiscard]] StackTrace capture_trace(uint32_t skip = 0);
 
-    /// @brief Looks up frame details for return addresses captured earlier.
+    /// @brief Looks up the function and source line of return addresses captured earlier in this process.
     ///
-    /// Supply `addresses` newest first, as returned by `backtrace()` or `CaptureStackBackTrace()`. The trace preserves that order.
-    /// Each frame reports the line of the call, and keeps the original address in hexadecimal in `instruction_address`.
-    /// Inlined calls add frames of their own, with the address of the function that contains them.
+    /// Each frame has the source line of the call, not of the instruction at the return address.
+    /// `instruction_address` holds the original address in hexadecimal.
+    /// The trace can have more frames than `addresses`, because an inlined call can get its own frame.
+    /// The address of that frame is the one of the function that contains the call.
     ///
-    /// Without cpptrace, or if its lookup fails, returns one address-only frame per input address.
-    ///
-    /// @return An empty trace if `addresses` is empty.
+    /// @param addresses Return addresses ordered from newest to oldest, as returned by `backtrace()` or `CaptureStackBackTrace()`.
+    /// @return One frame per address with only `instruction_address`, if the lookup fails or the library was built without it.
+    /// @pre The modules that contain the addresses are still loaded. Otherwise, the function and the source line can be missing or wrong.
+    /// @note Cost: searches the debug information for every address.
     [[nodiscard]] StackTrace resolve_trace(std::span<const std::uintptr_t> addresses);
 }

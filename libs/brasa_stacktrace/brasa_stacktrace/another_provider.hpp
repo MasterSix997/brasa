@@ -1,21 +1,23 @@
 #pragma once
 #include <brasa_stacktrace/stack_trace.hpp>
 
+#include <iterator>
 #include <memory>
+#include <utility>
+#include <vector>
 
 namespace brasa::stacktrace {
-    /// @brief Serves a trace supplied by the caller instead of capturing a live stack.
+    /// @brief Provides a stack trace that was captured elsewhere, such as by a script runtime.
     ///
-    /// Keeps the supplied frame order and source tags. Use it to pass a trace collected elsewhere through `IStackTraceProvider`.
+    /// The trace is returned unchanged. The `source` of each frame is also kept, so it is not set to `StackFrameSource::External`.
     class ExternalStackTraceProvider final : public IStackTraceProvider {
     public:
+        /// @param trace The trace to return. Its frames must already be ordered from newest to oldest.
         explicit ExternalStackTraceProvider(StackTrace trace)
             : m_trace(std::move(trace))
         {}
 
-        /// @brief Returns an independent copy of the stored trace.
-        ///
-        /// @note Cost: copies the frames and their strings on each call.
+        /// @brief Returns a copy of the stored trace.
         [[nodiscard]] StackTrace capture() const override {
             return m_trace;
         }
@@ -24,26 +26,25 @@ namespace brasa::stacktrace {
         StackTrace m_trace;
     };
 
-    /// @brief Combines traces from several providers, such as native and script stacks.
+    /// @brief Joins the traces of several providers into one, such as a native and a script stack.
     ///
-    /// Each provider's frames stay together. To represent a single stack, register the provider for the newest frames first,
-    /// followed by the providers for older frames.
+    /// The frames of each provider stay together, in the order in which the providers were added.
+    /// To keep the newest frame first, add the provider with the newest frames first.
     ///
-    /// @note Thread safety: synchronize `add_provider()` with other access to the composite.
-    /// Concurrent captures also require the registered providers to support concurrent capture.
+    /// @note Thread safety: `add_provider()` requires exclusive access to the composite.
+    /// `capture()` can run on several threads at the same time if the `capture()` of every added provider can.
     class CompositeStackTraceProvider final : public IStackTraceProvider {
     public:
-        /// @brief Registers a provider for subsequent captures.
+        /// @brief Adds a provider, whose frames come after those of the providers already added.
         ///
-        /// The composite shares ownership of the provider, so the caller can release its own reference.
-        /// Null registrations are skipped during capture.
+        /// @param provider Called on every `capture()`. If null, it is ignored.
         void add_provider(std::shared_ptr<IStackTraceProvider> provider) {
             m_providers.emplace_back(std::move(provider));
         }
 
-        /// @brief Captures from the registered providers and joins their frames in registration order.
+        /// @brief Calls `capture()` on every provider and joins the frames in the order in which the providers were added.
         ///
-        /// Calls each non-null provider on every capture. Returns an empty trace if none supplies frames.
+        /// @return An empty trace if there are no providers or none of them has frames.
         [[nodiscard]] StackTrace capture() const override {
             StackTrace combined;
 
