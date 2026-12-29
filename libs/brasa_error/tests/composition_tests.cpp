@@ -30,11 +30,13 @@ namespace {
         Item& operator*() const noexcept { return *item; }
     };
 
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
     struct DereferenceFailure {};
 
     struct ThrowingItem {
         Item& operator*() const { throw DereferenceFailure{}; }
     };
+#endif
 
     struct Payload {
         std::unique_ptr<int> value;
@@ -281,11 +283,13 @@ TEST(Composition, UnwrapOrElse_AcceptsMemberFunctions) {
     EXPECT_EQ(recovered, 1);
 }
 
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
 TEST(Composition, Transform_PropagatesExceptionsFromIndirectObjects) {
     err::Result<ThrowingItem, LowCode> value(std::in_place);
 
     EXPECT_THROW((void)std::move(value).transform(&Item::read), DereferenceFailure);
 }
+#endif
 
 TEST(Composition, Transform_AcceptsWrappedCallables) {
     err::Result<int, LowCode> value(21);

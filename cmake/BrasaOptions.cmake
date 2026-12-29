@@ -5,4 +5,7 @@ set(BRASA_EXTRA_CATALOGS "" CACHE STRING "Absolute paths of extra catalog .cmake
 option(BRASA_BUILD_TESTS "Build tests for selected Brasa modules" OFF)
 option(BRASA_BUILD_BENCHMARKS "Build benchmarks for selected Brasa modules" OFF)
 option(BRASA_BUILD_EXAMPLES "Build examples for selected Brasa modules" OFF)
+option(BRASA_DEVELOPMENT "Build Brasa targets with strict warnings as errors" OFF)
+option(BRASA_DISABLE_EXCEPTIONS "Build Brasa targets without exceptions or RTTI" OFF)
+set(BRASA_SANITIZERS "" CACHE STRING "Sanitizers for Brasa and its dependencies: address, undefined")
 option(BRASA_INSTALL "Install selected Brasa modules and production dependencies" ${PROJECT_IS_TOP_LEVEL})

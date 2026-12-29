@@ -17,9 +17,6 @@ namespace {
 
     LOG_CATEGORY(Core);
     LOG_CATEGORY(Physics);
-    LOG_CATEGORY(Renderer);
-
-    inline constexpr log::LogCategory AnotherTag{"Another Category"};
 }
 
 TEST(GlobalLogger, GlobalLoggerDefaultSinks_IsConsoleLogSink) {

@@ -188,6 +188,8 @@ function(brasa_edge_target edge output)
     set(${output} "${target}" PARENT_SCOPE)
 endfunction()
 
+# Call once for a selected module after creating its target. This makes `brasa::<id>` available to other targets.
+# Put check source lists in `tests/CMakeLists.txt` and `benchmarks/CMakeLists.txt`. Brasa adds each directory only when its option is on.
 function(brasa_apply_module id)
     brasa_require(MODULES "${id}")
 
@@ -209,6 +211,14 @@ function(brasa_apply_module id)
 
     add_library(brasa::${id} ALIAS ${target})
     set_target_properties(${target} PROPERTIES EXPORT_NAME "${id}")
+    if(type STREQUAL "INTERFACE_LIBRARY")
+        target_compile_features(${target} INTERFACE cxx_std_20)
+    else()
+        target_compile_features(${target} PUBLIC cxx_std_20)
+        set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF POSITION_INDEPENDENT_CODE ON)
+        brasa_apply_development(${target})
+    endif()
+
     get_property(edges GLOBAL PROPERTY BRASA_MODULE_${id}_ACTIVE_EDGES)
 
     foreach(edge IN LISTS edges)
@@ -226,4 +236,16 @@ function(brasa_apply_module id)
     endforeach()
 
     set_property(GLOBAL PROPERTY BRASA_MODULE_${id}_APPLIED TRUE)
+
+    if(BRASA_INSTALL)
+        brasa_install_module(${id})
+    endif()
+
+    if(BRASA_BUILD_TESTS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/CMakeLists.txt")
+        add_subdirectory(tests)
+    endif()
+
+    if(BRASA_BUILD_BENCHMARKS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/CMakeLists.txt")
+        add_subdirectory(benchmarks)
+    endif()
 endfunction()

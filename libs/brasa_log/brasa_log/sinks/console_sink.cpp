@@ -128,7 +128,7 @@ namespace brasa::log {
             return WriteConsoleW(
                 handle,
                 wide.data(),
-                wide.size(),
+                static_cast<DWORD>(size),
                 &written,
                 nullptr
             );

@@ -20,15 +20,10 @@ target_sources(brasa_core PUBLIC
         brasa_core/type/type_id.hpp
 )
 
-target_compile_features(brasa_core PUBLIC cxx_std_20)
-set_target_properties(brasa_core PROPERTIES CXX_EXTENSIONS OFF POSITION_INDEPENDENT_CODE ON)
+target_compile_definitions(brasa_core PUBLIC BRASA_CORE_STATIC_DEFINE)
 if(BRASA_FEATURE_CORE_CPPTRACE)
     target_sources(brasa_core PRIVATE brasa_core/stacktrace/private/cpptrace_provider.hpp)
     target_compile_definitions(brasa_core PRIVATE BRASA_CPPTRACE_ENABLED)
 endif()
 
 brasa_apply_module(core)
-
-if(BRASA_INSTALL)
-    brasa_install_module(core)
-endif()

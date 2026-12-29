@@ -14,17 +14,17 @@ namespace brasa::core {
     struct StackFrame {
         StackFrameSource source = StackFrameSource::Native;
 
-        std::string file_path;
+        std::string file_path = {};
         uint32_t line = 0;
-        std::optional<uint32_t> column;
+        std::optional<uint32_t> column = {};
 
-        std::optional<std::string> function_name;
-        std::optional<std::string> module_name;
-        std::optional<std::string> instruction_address;
-        std::optional<std::string> code_snippet;
+        std::optional<std::string> function_name = {};
+        std::optional<std::string> module_name = {};
+        std::optional<std::string> instruction_address = {};
+        std::optional<std::string> code_snippet = {};
 
-        std::optional<std::string> symbol_name;
-        std::optional<std::string> source_name;
+        std::optional<std::string> symbol_name = {};
+        std::optional<std::string> source_name = {};
     };
 
     struct StackTrace {

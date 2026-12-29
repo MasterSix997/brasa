@@ -9,6 +9,7 @@
       "cacheVariables": {
         "BRASA_MODULES": "all",
         "BRASA_BUILD_TESTS": "ON",
+        "BRASA_DEVELOPMENT": "ON",
         "BRASA_FEATURE_CORE_CPPTRACE": "ON",
         "BRASA_FEATURE_ERROR_FAULT": "ON",
         "BRASA_FEATURE_ERROR_CRASH": "ON",
@@ -21,6 +22,12 @@
       "hidden": true,
       "inherits": "brasa-configure-base",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "brasa-configure-debug-no-exceptions",
+      "hidden": true,
+      "inherits": "brasa-configure-debug",
+      "cacheVariables": { "BRASA_DISABLE_EXCEPTIONS": "ON" }
     },
     {
       "name": "brasa-configure-release",

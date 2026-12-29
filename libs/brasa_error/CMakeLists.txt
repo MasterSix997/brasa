@@ -99,19 +99,5 @@ else()
     target_sources(brasa_error PRIVATE brasa_error/detail/without_crash.cpp)
 endif()
 
-target_compile_features(brasa_error PUBLIC cxx_std_20)
-set_target_properties(brasa_error PROPERTIES CXX_EXTENSIONS OFF POSITION_INDEPENDENT_CODE ON)
 
 brasa_apply_module(error)
-
-if(BRASA_INSTALL)
-    brasa_install_module(error)
-endif()
-
-if(BRASA_BUILD_TESTS)
-    add_subdirectory(tests)
-endif()
-
-if(BRASA_BUILD_BENCHMARKS)
-    add_subdirectory(benchmarks)
-endif()

@@ -12,6 +12,8 @@ include("${BRASA_SOURCE_DIR}/cmake/BrasaOptions.cmake")
 include("${BRASA_SOURCE_DIR}/cmake/internal/BrasaResolve.cmake")
 include("${BRASA_SOURCE_DIR}/cmake/internal/BrasaDependencies.cmake")
 include("${BRASA_SOURCE_DIR}/cmake/internal/BrasaInstall.cmake")
+include("${BRASA_SOURCE_DIR}/cmake/internal/BrasaDevelopment.cmake")
+include("${BRASA_SOURCE_DIR}/cmake/internal/BrasaTesting.cmake")
 include("${BRASA_SOURCE_DIR}/cmake/BrasaCatalog.cmake")
 
 foreach(extra_catalog IN LISTS BRASA_EXTRA_CATALOGS)

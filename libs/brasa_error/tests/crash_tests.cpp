@@ -300,7 +300,7 @@ namespace {
         return 7;
     }
 
-    int forbidden_integrity_argument() {
+    [[maybe_unused]] int forbidden_integrity_argument() {
         std::_Exit(91);
     }
 
