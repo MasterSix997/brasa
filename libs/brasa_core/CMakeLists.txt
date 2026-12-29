@@ -3,6 +3,9 @@ add_library(brasa_core STATIC)
 target_sources(brasa_core PRIVATE
     brasa_core/brasa_core.cpp
     brasa_core/failure.cpp
+    brasa_core/memory/allocator.cpp
+    brasa_core/memory/counting_allocator.cpp
+    brasa_core/memory/scratch_arena.cpp
 )
 
 target_sources(brasa_core PUBLIC
@@ -16,6 +19,16 @@ target_sources(brasa_core PUBLIC
         brasa_core/hash/fnv.hpp
         brasa_core/meta/type_list.hpp
         brasa_core/type/type_id.hpp
+
+        brasa_core/c/allocator.h
+
+        brasa_core/relocatable.hpp
+        brasa_core/unique.hpp
+        brasa_core/memory/allocator.hpp
+        brasa_core/memory/counting_allocator.hpp
+        brasa_core/memory/create.hpp
+        brasa_core/memory/scratch_arena.hpp
+        brasa_core/memory/std_adapter.hpp
 )
 
 target_compile_definitions(brasa_core PUBLIC BRASA_CORE_STATIC_DEFINE)
