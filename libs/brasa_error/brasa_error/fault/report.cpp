@@ -1,6 +1,6 @@
 #include "report.hpp"
 
-#include <brasa_core/stacktrace/resolver.hpp>
+#include <brasa_stacktrace/resolver.hpp>
 #include <brasa_error/fault/context.hpp>
 #include <brasa_error/fault/detail/transport.hpp>
 
@@ -63,7 +63,7 @@ namespace brasa::err {
 
             out += "\n  stack:";
             std::uint64_t index = 0;
-            for (const core::StackFrame& frame : event.stack().frames) {
+            for (const stacktrace::StackFrame& frame : event.stack().frames) {
                 out += "\n    #";
                 append_number(out, index++);
                 out += ' ';
@@ -94,9 +94,9 @@ namespace brasa::err {
         return out;
     }
 
-    const core::StackTrace& ReportEvent::stack() const {
+    const stacktrace::StackTrace& ReportEvent::stack() const {
         if (!m_stack)
-            m_stack = core::resolve_trace(frames);
+            m_stack = stacktrace::resolve_trace(frames);
 
         return *m_stack;
     }

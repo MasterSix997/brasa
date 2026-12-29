@@ -23,7 +23,7 @@ namespace brasa::log {
         LogLevel level,
         LogCategory category,
         std::string message,
-        std::optional<core::StackTrace> trace,
+        std::optional<stacktrace::StackTrace> trace,
         LogDesc desc
     ) const {
         if (m_suppress_logging)

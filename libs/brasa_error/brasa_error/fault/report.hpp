@@ -1,6 +1,6 @@
 #pragma once
 
-#include <brasa_core/stacktrace/stack_trace.hpp>
+#include <brasa_stacktrace/stack_trace.hpp>
 #include <brasa_error/detail/domain.hpp>
 #include <brasa_error/detail/error.hpp>
 #include <brasa_error/detail/error_view.hpp>
@@ -58,10 +58,10 @@ namespace brasa::err {
 
         /// @brief The frames resolved to symbols and source lines.
         /// @note Resolved on the first call and shared by every later call and sink for this event. Resolving is slow.
-        [[nodiscard]] const core::StackTrace& stack() const;
+        [[nodiscard]] const stacktrace::StackTrace& stack() const;
 
     private:
-        mutable std::optional<core::StackTrace> m_stack;
+        mutable std::optional<stacktrace::StackTrace> m_stack;
     };
 
     /// @brief Describes an event with its context, resolution and resolved stack.

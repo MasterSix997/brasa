@@ -121,9 +121,9 @@ TEST(ConsoleLogSink, LogWithCppLocation_CorrectlyFormattedLog) {
     log::LogRecord log_record {
         .message = "Log Message",
         .level = log::LogLevel::Info,
-        .trace = core::StackTrace {
+        .trace = stacktrace::StackTrace {
             {
-                core::StackFrame {
+                stacktrace::StackFrame {
                     .file_path = "Test/Directory/file.cpp",
                     .line = 10,
                     .column = 20,
@@ -152,21 +152,21 @@ TEST(ConsoleLogSink, LogWithStackTrace_CorrectlyFormattedLog) {
     log::LogRecord log_record {
         .message = "Log Message",
         .level = log::LogLevel::Error,
-        .trace = core::StackTrace {
+        .trace = stacktrace::StackTrace {
             {
-                core::StackFrame {
+                stacktrace::StackFrame {
                     .file_path = "Test/Directory/file.cpp",
                     .line = 10,
                     .column = 20,
                     .function_name = "TestFunction()",
                 },
-                core::StackFrame {
+                stacktrace::StackFrame {
                     .file_path = "Test/Directory/SubDirectory/file.cpp",
                     .line = 100,
                     .column = 10,
                     .function_name = "CalledFunction()",
                 },
-                core::StackFrame {
+                stacktrace::StackFrame {
                     .file_path = "Test/Directory/SubDirectory/file.cpp",
                     .line = 115,
                     .column = 10,
@@ -198,7 +198,7 @@ TEST(Logger, CallLogger_PassAllLogRecordsCorrectly) {
     logger.log({}, log::LogLevel::Warning, Core, "Warning Test {}", "FORMATED");
     logger.log(
         {},
-        core::StackTrace {{core::StackFrame {.line = 555, .function_name = "testing"}}},
+        stacktrace::StackTrace {{stacktrace::StackFrame {.line = 555, .function_name = "testing"}}},
         log::LogDesc { .primary_location = log::LogDesc::PrimaryLocation::CppCall },
         log::LogLevel::Error,
         Physics,

@@ -1,5 +1,5 @@
 #pragma once
-#include <brasa_core/stacktrace/resolver.hpp>
+#include <brasa_stacktrace/resolver.hpp>
 #include <brasa_core/memory.hpp>
 
 #include <vector>
@@ -43,7 +43,7 @@ namespace brasa::log {
         LogLevel level = LogLevel::Trace;
         LogCategory category = UndefinedCategory;
         std::optional<std::source_location> cpp_call_location = std::nullopt;
-        std::optional<core::StackTrace> trace = std::nullopt;
+        std::optional<stacktrace::StackTrace> trace = std::nullopt;
         LogDesc desc {};
         std::chrono::system_clock::time_point timestamp {};
         std::thread::id thread_id {};
@@ -95,21 +95,21 @@ namespace brasa::log {
             log_internal(loc, level, category, std::format(fmt, std::forward<Args>(args)...));
         }
 
-        void log(std::source_location loc, core::StackTrace trace, LogDesc desc, LogLevel level, std::string_view message) const {
+        void log(std::source_location loc, stacktrace::StackTrace trace, LogDesc desc, LogLevel level, std::string_view message) const {
             log_internal(loc, level, UndefinedCategory, std::string{message}, std::move(trace), desc);
         }
 
-        void log(std::source_location loc, core::StackTrace trace, LogDesc desc, LogLevel level, LogCategory category, std::string_view message) const {
+        void log(std::source_location loc, stacktrace::StackTrace trace, LogDesc desc, LogLevel level, LogCategory category, std::string_view message) const {
             log_internal(loc, level, category, std::string{message}, std::move(trace), desc);
         }
 
         template<typename... Args>
-        void log(std::source_location loc, core::StackTrace trace, LogDesc desc, LogLevel level, std::format_string<Args...> fmt, Args&&... args) const {
+        void log(std::source_location loc, stacktrace::StackTrace trace, LogDesc desc, LogLevel level, std::format_string<Args...> fmt, Args&&... args) const {
             log_internal(loc, level, UndefinedCategory, std::format(fmt, std::forward<Args>(args)...), std::move(trace), desc);
         }
 
         template<typename... Args>
-        void log(std::source_location loc, core::StackTrace trace, LogDesc desc, LogLevel level, LogCategory category, std::format_string<Args...> fmt, Args&&... args) const {
+        void log(std::source_location loc, stacktrace::StackTrace trace, LogDesc desc, LogLevel level, LogCategory category, std::format_string<Args...> fmt, Args&&... args) const {
             log_internal(loc, level, category, std::format(fmt, std::forward<Args>(args)...), std::move(trace), desc);
         }
 
@@ -122,7 +122,7 @@ namespace brasa::log {
             LogLevel level,
             LogCategory category,
             std::string message,
-            std::optional<core::StackTrace> trace = {},
+            std::optional<stacktrace::StackTrace> trace = {},
             LogDesc desc = {}
         ) const;
 

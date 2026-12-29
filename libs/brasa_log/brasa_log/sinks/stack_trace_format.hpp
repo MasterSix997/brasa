@@ -1,5 +1,5 @@
 #pragma once
-#include <brasa_core/stacktrace/stack_trace.hpp>
+#include <brasa_stacktrace/stack_trace.hpp>
 
 #include <format>
 #include <limits>
@@ -13,7 +13,7 @@ namespace brasa::log {
         size_t max_frames = std::numeric_limits<size_t>::max();
     };
 
-    [[nodiscard]] inline bool is_noise_frame(const core::StackFrame& frame) {
+    [[nodiscard]] inline bool is_noise_frame(const stacktrace::StackFrame& frame) {
         if (frame.file_path.empty() || frame.line == 0)
             return true;
 
@@ -46,7 +46,7 @@ namespace brasa::log {
         return false;
     }
 
-    [[nodiscard]] inline std::string format_frame(const core::StackFrame& frame) {
+    [[nodiscard]] inline std::string format_frame(const stacktrace::StackFrame& frame) {
         std::string s;
         if (!frame.file_path.empty())
             s = std::format("{}:{}", frame.file_path, frame.line);
@@ -67,7 +67,7 @@ namespace brasa::log {
 
     [[nodiscard]] inline std::string format_as_tree(
         std::string_view primary_entry,
-        const core::StackTrace& trace,
+        const stacktrace::StackTrace& trace,
         size_t start_index = 0,
         FormatOptions opts = {}
     ) {

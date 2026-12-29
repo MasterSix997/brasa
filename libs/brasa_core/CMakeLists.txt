@@ -3,7 +3,6 @@ add_library(brasa_core STATIC)
 target_sources(brasa_core PRIVATE
     brasa_core/brasa_core.cpp
     brasa_core/failure.cpp
-    brasa_core/stacktrace/resolver.cpp
 )
 
 target_sources(brasa_core PUBLIC
@@ -16,16 +15,9 @@ target_sources(brasa_core PUBLIC
         brasa_core/nameof.hpp
         brasa_core/hash/fnv.hpp
         brasa_core/meta/type_list.hpp
-        brasa_core/stacktrace/another_provider.hpp
-        brasa_core/stacktrace/resolver.hpp
-        brasa_core/stacktrace/stack_trace.hpp
         brasa_core/type/type_id.hpp
 )
 
 target_compile_definitions(brasa_core PUBLIC BRASA_CORE_STATIC_DEFINE)
-if(BRASA_FEATURE_CORE_CPPTRACE)
-    target_sources(brasa_core PRIVATE brasa_core/stacktrace/private/cpptrace_provider.hpp)
-    target_compile_definitions(brasa_core PRIVATE BRASA_CPPTRACE_ENABLED)
-endif()
 
 brasa_apply_module(core)

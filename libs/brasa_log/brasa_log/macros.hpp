@@ -1,7 +1,7 @@
 #pragma once
 
 #include <brasa_log/logger.hpp>
-#include <brasa_core/stacktrace/resolver.hpp>
+#include <brasa_stacktrace/resolver.hpp>
 
 #include <source_location>
 
@@ -66,7 +66,7 @@ namespace brasa::log {
     do { \
         ::brasa::log::global_logger().log( \
             std::source_location::current(), \
-            ::brasa::core::capture_trace(0), \
+            ::brasa::stacktrace::capture_trace(0), \
             ::brasa::log::LogDesc{ \
                 ::brasa::log::LogDesc::PrimaryLocation::TraceTop \
             }, \
@@ -89,7 +89,7 @@ namespace brasa::log {
     do { \
         ::brasa::log::global_logger().log( \
             std::source_location::current(), \
-            ::brasa::core::capture_trace(0), \
+            ::brasa::stacktrace::capture_trace(0), \
             ::brasa::log::LogDesc{ \
                 ::brasa::log::LogDesc::PrimaryLocation::TraceTop \
             }, \

@@ -4,13 +4,17 @@
 #include <string>
 #include <vector>
 
-namespace brasa::core {
+namespace brasa::stacktrace {
     enum class StackFrameSource : uint8_t {
         Native,
         Script,
         External,
     };
 
+    /// @brief Carries one native, script or external frame for diagnostics.
+    ///
+    /// Producers can supply partial frames. Check which fields are available before displaying a function or source location.
+    /// An empty `file_path` means the file is unknown, and a zero `line` means the line is unknown.
     struct StackFrame {
         StackFrameSource source = StackFrameSource::Native;
 
@@ -27,8 +31,10 @@ namespace brasa::core {
         std::optional<std::string> source_name = {};
     };
 
+    /// @brief Owns the frames of a diagnostic stack.
+    ///
+    /// The first frame is the newest. `add_frame()` appends without reordering, so add frames from newest to oldest.
     struct StackTrace {
-        /// @note Newest first
         std::vector<StackFrame> frames;
 
         [[nodiscard]] bool empty() const {
@@ -44,10 +50,14 @@ namespace brasa::core {
         }
     };
 
+    /// @brief Supplies diagnostic stack traces from a live or stored source.
     class IStackTraceProvider {
     public:
         virtual ~IStackTraceProvider() = default;
 
+        /// @brief Returns an owned trace with the newest frame first.
+        ///
+        /// The caller can keep the trace after the provider is destroyed. The trace can be empty when no frames are available.
         [[nodiscard]] virtual StackTrace capture() const = 0;
     };
 }

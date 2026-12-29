@@ -23,8 +23,8 @@ namespace {
             second = &event.stack();
         }
 
-        const core::StackTrace* first = nullptr;
-        const core::StackTrace* second = nullptr;
+        const stacktrace::StackTrace* first = nullptr;
+        const stacktrace::StackTrace* second = nullptr;
     };
 
     class ReportingSink final : public err::ReportSink {
