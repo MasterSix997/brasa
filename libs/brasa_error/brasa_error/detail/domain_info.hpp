@@ -5,7 +5,8 @@
  * @brief Names type-erased errors through compile-time domain metadata.
  */
 
-#include <brasa_core/nameof.hpp>
+#include <brasa_core/type/enum_name.hpp>
+#include <brasa_core/type/type_name.hpp>
 #include <brasa_error/detail/domain.hpp>
 
 #include <concepts>
@@ -47,7 +48,7 @@ namespace brasa::err::detail {
         if constexpr (HasDomainName<E>)
             return std::string_view(domain_traits<E>::name);
         else
-            return nameof::nameof_short_type<std::remove_cvref_t<E>>();
+            return to_std(short_type_name<E>());
     }
 
     template<ErrorDomain E>
@@ -63,10 +64,8 @@ namespace brasa::err::detail {
         const auto value = static_cast<E>(code);
         if constexpr (HasCodeName<E>)
             return std::string_view(domain_traits<E>::code_name(value));
-        else if constexpr (nameof::detail::count_v<E> > 0)
-            return nameof::nameof_enum(value);
         else
-            return {};
+            return to_std(enum_name(value));
     }
 
     template<ErrorDomain E>

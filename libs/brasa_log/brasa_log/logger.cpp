@@ -1,6 +1,7 @@
 #include "logger.hpp"
 #include <brasa_log/sinks/console_sink.hpp>
 
+#include <memory>
 #include <mutex>
 #include <chrono>
 
@@ -12,7 +13,7 @@ namespace brasa::log {
     Logger& global_logger() {
         static Logger logger = [] {
             Logger l;
-            l.sinks.push_back(memory::make_box<ConsoleLogSink>());
+            l.sinks.push_back(std::make_unique<ConsoleLogSink>());
             return l;
         }();
         return logger;

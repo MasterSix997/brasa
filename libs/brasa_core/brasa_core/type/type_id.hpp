@@ -1,56 +1,49 @@
 #pragma once
 
-#include <brasa_core/nameof.hpp>
 #include <brasa_core/hash/fnv.hpp>
+#include <brasa_core/string_view.hpp>
+#include <brasa_core/type/type_name.hpp>
 
+#include <compare>
+#include <cstddef>
 #include <cstdint>
-#include <functional>
-#include <string_view>
-#include <type_traits>
 
-namespace brasa::core::type {
-    /// @brief Stable identity for a type: the FNV-1a 64-bit hash of its qualified name.
-    /// Deterministic across program runs, translation units and dynamic libraries — unlike `typeid`/`std::type_index`.
-    /// A default-constructed id is the null id (no type).
+namespace brasa {
+    /// @brief Identifies a type by the hash of its name.
+    ///
+    /// Use `type_id_of()` to get the `TypeId` of a type. A default-constructed `TypeId` is null and identifies no type.
+    ///
+    /// The name comes from `type_name()`, so the value is the same in every translation unit and module built with the same compiler.
+    ///
+    /// @warning The value can differ between compilers. Do not save it to a file or send it to another program.
+    /// @warning Different types with the same name have the same `TypeId`.
+    /// This can happen with types in the anonymous namespaces of different files, or with local types of different functions.
     struct TypeId {
-        uint64_t value = 0;
+        std::uint64_t value = 0;
 
-        /// @brief Identity of an arbitrary type name.
-        /// Hashing a name equal to a C++ type's qualified name yields that type's id, by design.
-        [[nodiscard]] static constexpr TypeId from_name(const std::string_view qualified_name) {
-            return TypeId{hash::fnv1a_64(qualified_name)};
-        }
+        /// @brief Returns the `TypeId` of the type that has the given name.
+        ///
+        /// @param name The full name of the type, exactly as `type_name()` returns it. The function does not check whether the type exists.
+        [[nodiscard]] static constexpr TypeId from_name(StringView name) noexcept { return TypeId{fnv1a64(name)}; }
 
-        [[nodiscard]] constexpr bool is_null() const {
-            return value == 0;
-        }
+        [[nodiscard]] constexpr bool is_null() const noexcept { return value == 0; }
 
-        constexpr bool operator==(const TypeId&) const = default;
-        constexpr auto operator<=>(const TypeId&) const = default;
+        constexpr bool operator==(const TypeId&) const noexcept = default;
+        constexpr auto operator<=>(const TypeId&) const noexcept = default;
     };
 
+    /// @brief Hashes a `TypeId` used as a key in `std::unordered_map` and similar containers.
+    ///
+    /// `std::hash` does not support `TypeId`, so pass this type to the container, as in `std::unordered_map<TypeId, int, TypeIdHash>`.
     struct TypeIdHash {
-        [[nodiscard]] size_t operator()(const TypeId id) const noexcept {
-            return std::hash<uint64_t>{}(id.value);
-        }
+        [[nodiscard]] constexpr std::size_t operator()(TypeId id) const noexcept { return static_cast<std::size_t>(id.value); }
     };
 
-    /// Qualified name of `T` (e.g. "game::Position").
-    /// cv/ref qualifiers are stripped first, so `T`, `const T&` and `T&&` all name the same type.
+    /// @brief Returns the `TypeId` of `T`.
+    ///
+    /// References and top-level `const` and `volatile` are ignored, so `const Position&` has the same `TypeId` as `Position`.
     template<typename T>
-    [[nodiscard]] consteval std::string_view qualified_name_of() {
-        return nameof::nameof_full_type<std::remove_cvref_t<T>>();
-    }
-
-    /// Unqualified name of `T` (e.g. "Position"), for human-facing search, may collide.
-    template<typename T>
-    [[nodiscard]] consteval std::string_view short_name_of() {
-        return nameof::nameof_short_type<std::remove_cvref_t<T>>();
-    }
-
-    /// Identity of the C++ type `T`: `TypeId::from_name(qualified_name_of<T>())`, resolved at compile time.
-    template<typename T>
-    [[nodiscard]] consteval TypeId type_id_of() {
-        return TypeId::from_name(qualified_name_of<T>());
+    [[nodiscard]] consteval TypeId type_id_of() noexcept {
+        return TypeId::from_name(type_name<T>());
     }
 }

@@ -191,13 +191,31 @@ namespace brasa {
     private:
         static constexpr std::uint32_t measure(const char* text) noexcept {
             BRASA_PRECONDITION(text != nullptr, "string view text is null");
-            const std::size_t size = __builtin_strlen(text);
+            std::size_t size = 0;
+            if (std::is_constant_evaluated()) {
+                while (text[size] != '\0')
+                    ++size;
+            } else {
+                size = __builtin_strlen(text);
+            }
+
             BRASA_PRECONDITION(size <= UINT32_MAX, "text too large for a string view");
             return static_cast<std::uint32_t>(size);
         }
 
-        // An empty view can have a null pointer, which `memcmp()` does not accept even for zero bytes.
+        // GCC only evaluates `strlen()` and `memcmp()` at compile time for string literals, not for text stored in another object.
+        // The loops here and in `measure()` cover that case.
         static constexpr int compare_bytes(const char* left, const char* right, std::uint32_t size) noexcept {
+            if (std::is_constant_evaluated()) {
+                for (std::uint32_t index = 0; index < size; ++index) {
+                    if (left[index] != right[index])
+                        return static_cast<unsigned char>(left[index]) < static_cast<unsigned char>(right[index]) ? -1 : 1;
+                }
+
+                return 0;
+            }
+
+            // An empty view can have a null pointer, which `memcmp()` does not accept even for zero bytes.
             return size != 0 ? __builtin_memcmp(left, right, size) : 0;
         }
 

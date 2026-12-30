@@ -2,7 +2,8 @@
 #include <brasa_log/brasa_log.hpp>
 #include <brasa_log/sinks/console_sink.hpp>
 #include <brasa_log/sinks/stack_trace_format.hpp>
-#include <brasa_core/memory.hpp>
+
+#include <memory>
 
 using namespace brasa;
 
@@ -202,7 +203,7 @@ TEST(StackTraceFormat, FrameWithoutSourceFile_ShowsWhatIsKnown) {
 TEST(Logger, CallLogger_PassAllLogRecordsCorrectly) {
     log::Logger logger{};
 
-    logger.sinks.push_back(memory::make_box<CollectLogSink>());
+    logger.sinks.push_back(std::make_unique<CollectLogSink>());
     auto collect_sink = static_cast<CollectLogSink*>(logger.sinks[0].get());
 
     logger.log(log::LogLevel::Info, "Info Test");
@@ -250,7 +251,7 @@ TEST(Logger, CallLogger_PassAllLogRecordsCorrectly) {
 TEST(Logger, CallLoggerWhenSuppressed_NotPassAnyLog) {
     log::Logger logger{};
 
-    logger.sinks.push_back(memory::make_box<CollectLogSink>());
+    logger.sinks.push_back(std::make_unique<CollectLogSink>());
     auto sink = static_cast<CollectLogSink*>(logger.sinks[0].get());
 
     logger.log("Before");

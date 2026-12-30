@@ -13,6 +13,10 @@ brasa_add_tests(core SOURCES
     ../brasa_core/std_interop.test.cpp
     ../brasa_core/string_view.test.cpp
     ../brasa_core/unique.test.cpp
+    ../brasa_core/hash/fnv.test.cpp
+    ../brasa_core/type/enum_name.test.cpp
+    ../brasa_core/type/type_id.test.cpp
+    ../brasa_core/type/type_name.test.cpp
     ../brasa_core/memory/allocator.test.cpp
     ../brasa_core/memory/counting_allocator.test.cpp
     ../brasa_core/memory/create.test.cpp

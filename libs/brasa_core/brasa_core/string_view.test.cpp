@@ -20,6 +20,16 @@ namespace {
     static_assert(StringView("a") < StringView("ab"));
     static_assert(StringView("brasa").substr(1, 3) == "ras");
     static_assert(StringView(std::string_view("ab")) == "ab");
+    static_assert(StringView("\x7F") < StringView("\x80"));
+
+    struct Holder {
+        char text[6];
+    };
+
+    constexpr Holder HOLDER = {"brasa"};
+    static_assert(StringView(HOLDER.text) == "brasa");
+    static_assert(StringView(HOLDER.text).substr(1).starts_with("ra"));
+    static_assert(StringView(HOLDER.text, 5).ends_with("sa"));
     static_assert(ascii_lower('Q') == 'q' && ascii_lower('[') == '[');
 }
 

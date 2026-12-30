@@ -6,7 +6,8 @@
  */
 
 #include <brasa_core/hash/fnv.hpp>
-#include <brasa_core/nameof.hpp>
+#include <brasa_core/string_view.hpp>
+#include <brasa_core/type/type_name.hpp>
 
 #include <concepts>
 #include <cstdint>
@@ -45,10 +46,14 @@ namespace brasa::err {
 }
 
 namespace brasa::err::detail {
+    constexpr std::string_view to_std(StringView text) noexcept {
+        return std::string_view(text.data(), text.size());
+    }
+
     /// @brief The qualified name of `E`, such as `my_game::FileError`.
     template<typename E>
     consteval std::string_view compiler_type_key() {
-        return nameof::nameof_full_type<std::remove_cvref_t<E>>();
+        return to_std(type_name<E>());
     }
 
     template<typename E>
@@ -60,6 +65,7 @@ namespace brasa::err::detail {
 namespace brasa::err {
     /// @brief Hashes stable_key, or the compiler's qualified type name, with FNV-1a.
     /// @note Without stable_key, renames, namespace changes and compiler differences can change the ID.
+    /// Two domains with the same name in the anonymous namespaces of different files have the same ID. Give them a stable_key.
     template<ErrorDomain E>
     consteval std::uint64_t domain_id() {
         constexpr std::string_view key = [] {
@@ -69,6 +75,6 @@ namespace brasa::err {
                 return detail::compiler_type_key<E>();
         }();
         static_assert(!key.empty(), "error domain key must not be empty");
-        return core::hash::fnv1a_64(key);
+        return fnv1a64(key);
     }
 }

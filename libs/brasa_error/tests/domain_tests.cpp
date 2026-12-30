@@ -30,7 +30,7 @@ static_assert(!err::ErrorDomain<SignedCode>);
 static_assert(!err::ErrorDomain<WideCode>);
 static_assert(!err::ErrorDomain<UnscopedCode>);
 
-static_assert(err::domain_id<FileCode>() == core::hash::fnv1a_64("brasa.test.file"));
+static_assert(err::domain_id<FileCode>() == fnv1a64("brasa.test.file"));
 static_assert(err::domain_id<FileCode>() != err::domain_id<ParseCode>());
 static_assert(err::domain_id<left::SameName>() != err::domain_id<right::SameName>());
 

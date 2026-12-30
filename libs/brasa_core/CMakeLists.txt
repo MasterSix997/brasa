@@ -15,11 +15,12 @@ target_sources(brasa_core PUBLIC
     FILES
         brasa_core/export.h
         brasa_core/failure.hpp
-        brasa_core/memory.hpp
-        brasa_core/nameof.hpp
         brasa_core/hash/fnv.hpp
         brasa_core/meta/type_list.hpp
         brasa_core/type/type_id.hpp
+        brasa_core/type/enum_name.hpp
+        brasa_core/type/type_name.hpp
+        brasa_core/type/detail/signature.hpp
 
         brasa_core/c/allocator.h
         brasa_core/c/span.h

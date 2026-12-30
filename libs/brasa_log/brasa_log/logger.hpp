@@ -1,7 +1,7 @@
 #pragma once
 #include <brasa_stacktrace/resolver.hpp>
-#include <brasa_core/memory.hpp>
 
+#include <memory>
 #include <vector>
 #include <string_view>
 #include <chrono>
@@ -57,7 +57,7 @@ namespace brasa::log {
 
     class Logger {
     public:
-        std::vector<memory::Box<ILogSink>> sinks;
+        std::vector<std::unique_ptr<ILogSink>> sinks;
 
         void log(std::string_view message, std::source_location loc = std::source_location::current()) const {
             log_internal(loc, LogLevel::Info, UndefinedCategory, std::string{message});
