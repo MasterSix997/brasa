@@ -1,6 +1,6 @@
 #include <brasa_core/memory/counting_allocator.hpp>
 #include <brasa_core/memory/create.hpp>
-#include <brasa_core/relocatable.hpp>
+#include <brasa_core/type/relocatable.hpp>
 #include <brasa_core/unique.hpp>
 
 #include <gtest/gtest.h>

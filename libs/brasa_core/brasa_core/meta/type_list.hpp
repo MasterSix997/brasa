@@ -52,7 +52,8 @@ namespace brasa::core::meta {
     struct is_empty : std::bool_constant<size_v<List> == 0> {};
 
     // Push front
-    template<typename List, typename T> struct push_front;
+    template<typename List, typename T>
+    struct push_front;
 
     template<typename... Ts, typename T>
     struct push_front<TypeList<Ts...>, T> {
@@ -63,7 +64,8 @@ namespace brasa::core::meta {
     using push_front_t = typename push_front<List, T>::type;
 
     // Push back
-    template<typename List, typename T> struct push_back;
+    template<typename List, typename T>
+    struct push_back;
 
     template<typename... Ts, typename T>
     struct push_back<TypeList<Ts...>, T> {
@@ -74,7 +76,8 @@ namespace brasa::core::meta {
     using push_back_t = typename push_back<List, T>::type;
 
     // Concat
-    template<typename A, typename B> struct concat;
+    template<typename A, typename B>
+    struct concat;
 
     template<typename... A, typename... B>
     struct concat<TypeList<A...>, TypeList<B...>> {
@@ -85,33 +88,41 @@ namespace brasa::core::meta {
     using concat_t = typename concat<ListA, ListB>::type;
 
     // Concat All
-    template<typename... Lists> struct concat_all;
-    template<typename L> struct concat_all<L> { using type = L; }; // base case: single list
-    template<> struct concat_all<> { using type = TypeList<>; };
+    template<typename... Lists>
+    struct concat_all;
+    template<typename L>
+    struct concat_all<L> {
+        using type = L;
+    }; // base case: single list
+    template<>
+    struct concat_all<> {
+        using type = TypeList<>;
+    };
 
     template<typename L1, typename L2, typename... Rest> // recursive case
     struct concat_all<L1, L2, Rest...> {
-        using type = typename concat_all<
-            concat_t<L1, L2>,
-            Rest...
-        >::type;
+        using type = typename concat_all<concat_t<L1, L2>, Rest...>::type;
     };
 
     template<typename... Lists>
     using concat_all_t = typename concat_all<Lists...>::type;
 
     // Contains
-    template<typename List, typename T> struct contains;
+    template<typename List, typename T>
+    struct contains;
     template<typename... Ts, typename T>
-    struct contains<TypeList<Ts...>, T>
-        : std::bool_constant<(std::is_same_v<Ts, T> || ...)> {};
+    struct contains<TypeList<Ts...>, T> : std::bool_constant<(std::is_same_v<Ts, T> || ...)> {};
 
     template<typename List, typename T>
     inline constexpr bool contains_v = contains<List, T>::value;
 
     // Intersect
-    template<typename A, typename B> struct intersect;
-    template<typename B> struct intersect<TypeList<>, B> { using type = TypeList<>; };
+    template<typename A, typename B>
+    struct intersect;
+    template<typename B>
+    struct intersect<TypeList<>, B> {
+        using type = TypeList<>;
+    };
 
     template<typename Head, typename... Tail, typename B>
     struct intersect<TypeList<Head, Tail...>, B> {
@@ -119,34 +130,30 @@ namespace brasa::core::meta {
         using TailResult = intersect<TypeList<Tail...>, B>::type;
 
     public:
-        using type = std::conditional_t<
-            contains<B, Head>::value,
-            typename push_back<TailResult, Head>::type,
-            TailResult
-        >;
+        using type = std::conditional_t<contains<B, Head>::value, typename push_back<TailResult, Head>::type, TailResult>;
     };
 
     template<typename A, typename B>
     using intersect_t = typename intersect<A, B>::type;
 
     // Has duplicates
-    template<typename> struct has_duplicates;
-    template<> struct has_duplicates<TypeList<>> : std::false_type {};
+    template<typename>
+    struct has_duplicates;
+    template<>
+    struct has_duplicates<TypeList<>> : std::false_type {};
 
     template<typename Head, typename... Tail>
-    struct has_duplicates<TypeList<Head, Tail...>> :
-        std::conditional_t<
-            contains_v<TypeList<Tail...>, Head>,
-            std::true_type,
-            has_duplicates<TypeList<Tail...>>
-        >{};
+    struct has_duplicates<TypeList<Head, Tail...>>
+        : std::conditional_t<contains_v<TypeList<Tail...>, Head>, std::true_type, has_duplicates<TypeList<Tail...>>> {};
 
     template<typename List>
     inline constexpr bool has_duplicates_v = has_duplicates<List>::value;
 
     // Filter
-    template<typename List, template<typename> typename Predicate> struct filter;
-    template<template<typename> typename Predicate> struct filter<TypeList<>, Predicate> {
+    template<typename List, template<typename> typename Predicate>
+    struct filter;
+    template<template<typename> typename Predicate>
+    struct filter<TypeList<>, Predicate> {
         using type = TypeList<>;
     };
 
@@ -154,19 +161,17 @@ namespace brasa::core::meta {
     struct filter<TypeList<Head, Tail...>, Predicate> {
     private:
         using TailResult = filter<TypeList<Tail...>, Predicate>::type;
+
     public:
-        using type = std::conditional_t<
-            Predicate<Head>::value,
-            typename push_front<TailResult, Head>::type,
-            TailResult
-        >;
+        using type = std::conditional_t<Predicate<Head>::value, typename push_front<TailResult, Head>::type, TailResult>;
     };
 
     template<typename List, template<typename> typename Predicate>
     using filter_t = typename filter<List, Predicate>::type;
 
     // Get type at
-    template<std::size_t Index, typename List> struct get_type_at {
+    template<std::size_t Index, typename List>
+    struct get_type_at {
         static_assert(Index < size_v<List>, "Index out of bounds");
     };
     template<typename Head, typename... Tail>

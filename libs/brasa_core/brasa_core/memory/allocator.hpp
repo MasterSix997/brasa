@@ -30,7 +30,7 @@ namespace brasa::memory {
         /// @return The block, or `nullptr` if `size` is zero.
         [[nodiscard]] BRASA_CORE_API void* allocate(std::size_t size, std::size_t alignment) noexcept;
 
-        /// @brief Allocates `size` uninitialized bytes like `allocate()`, but a failed allocation does not end the program.
+        /// @brief Allocates `size` uninitialized bytes like `allocate()`, but returns `nullptr` on failure instead of calling `fail()`.
         ///
         /// @return The block, or `nullptr` if `size` is zero or the allocation fails.
         [[nodiscard]] BRASA_CORE_API void* try_allocate(std::size_t size, std::size_t alignment) noexcept;
@@ -54,7 +54,7 @@ namespace brasa::memory {
             std::size_t alignment
         ) noexcept;
 
-        /// @brief Resizes a block like `reallocate()`, but a failed allocation does not end the program.
+        /// @brief Resizes a block like `reallocate()`, but returns `nullptr` on failure instead of calling `fail()`.
         ///
         /// On failure, the original block stays valid and unchanged, and still belongs to the caller.
         /// On success, the first `min(old_size, new_size)` bytes are kept and the block may move.

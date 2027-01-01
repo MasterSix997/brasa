@@ -1,7 +1,7 @@
 #pragma once
 
 #include <brasa_core/failure.hpp>
-#include <brasa_core/relocatable.hpp>
+#include <brasa_core/type/relocatable.hpp>
 
 #include <new>
 #include <type_traits>

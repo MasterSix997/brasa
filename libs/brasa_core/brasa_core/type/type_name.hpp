@@ -84,12 +84,12 @@ namespace brasa::detail {
 
     template<typename T>
     consteval auto make_type_name() noexcept {
-        constexpr StringView NAME = type_argument(type_signature<T>());
-        StaticText<clean_type_name_size(NAME)> result;
+        constexpr StringView FULL_NAME = type_argument(type_signature<T>());
+        StaticText<clean_type_name_size(FULL_NAME)> result;
         std::uint32_t size = 0;
-        for (std::uint32_t position = 0; position < NAME.size(); ++position, ++size) {
-            position += type_keyword_size(NAME, position);
-            result.text[size] = NAME[position];
+        for (std::uint32_t position = 0; position < FULL_NAME.size(); ++position, ++size) {
+            position += type_keyword_size(FULL_NAME, position);
+            result.text[size] = FULL_NAME[position];
         }
 
         return result;
@@ -127,12 +127,12 @@ namespace brasa {
     template<typename T>
         requires(!std::is_array_v<std::remove_cvref_t<T>> && !std::is_pointer_v<std::remove_cvref_t<T>>)
     [[nodiscard]] consteval StringView short_type_name() noexcept {
-        constexpr StringView NAME = type_name<T>();
+        constexpr StringView FULL_NAME = type_name<T>();
         // The name of an arithmetic type can have several words, as in `unsigned int`.
         if constexpr (std::is_arithmetic_v<std::remove_cvref_t<T>>) {
-            return NAME;
+            return FULL_NAME;
         } else {
-            constexpr StringView SHORT_NAME = detail::trailing_identifier(detail::without_template_arguments(NAME));
+            constexpr StringView SHORT_NAME = detail::trailing_identifier(detail::without_template_arguments(FULL_NAME));
             static_assert(!SHORT_NAME.empty(), "the type has no name");
             return SHORT_NAME;
         }

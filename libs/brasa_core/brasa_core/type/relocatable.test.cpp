@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include <brasa_core/relocatable.hpp>
+#include <brasa_core/type/relocatable.hpp>
 
 namespace {
     struct Plain {

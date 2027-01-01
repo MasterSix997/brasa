@@ -96,6 +96,11 @@ namespace brasa {
 
         [[nodiscard]] constexpr bool empty() const noexcept { return m_count == 0; }
 
+        // GCC warns about a reference taken from a temporary span. The elements do not belong to the span, so the reference stays valid.
+#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ >= 13
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdangling-reference"
+#endif
         /// @pre `index` is less than `size()`.
         [[nodiscard]] constexpr T& operator[](std::uint32_t index) const noexcept {
             BRASA_PRECONDITION(index < m_count, "span index out of range");
@@ -113,6 +118,9 @@ namespace brasa {
             BRASA_PRECONDITION(m_count != 0, "span is empty");
             return m_data[m_count - 1];
         }
+#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ >= 13
+#pragma GCC diagnostic pop
+#endif
 
         [[nodiscard]] constexpr T* begin() const noexcept { return m_data; }
 

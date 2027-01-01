@@ -2,6 +2,7 @@
 #include <brasa_core/c/string_view.h>
 
 #include <stddef.h>
+#include <stdint.h>
 
 _Static_assert(offsetof(brasa_span_t, data) == 0, "span data offset");
 _Static_assert(offsetof(brasa_span_t, count) == sizeof(void*), "span count offset");
@@ -24,4 +25,8 @@ int brasa_test_sum(brasa_span_t values) {
 brasa_string_view_t brasa_test_text(void) {
     brasa_string_view_t text = {"brasa", 5};
     return text;
+}
+
+brasa_string_view_t brasa_test_view_of(const char* text) {
+    return brasa_text(text);
 }

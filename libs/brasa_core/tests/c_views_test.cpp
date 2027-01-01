@@ -10,6 +10,7 @@
 
 extern "C" int brasa_test_sum(brasa_span_t values);
 extern "C" brasa_string_view_t brasa_test_text(void);
+extern "C" brasa_string_view_t brasa_test_view_of(const char* text);
 
 using namespace brasa;
 
@@ -27,4 +28,15 @@ TEST(CViews, Span_HasTheSameBytesInC) {
 TEST(CViews, StringView_HasTheSameBytesInC) {
     EXPECT_TRUE(std::bit_cast<StringView>(brasa_test_text()) == "brasa");
     EXPECT_TRUE(std::bit_cast<StringView>(brasa_string_view_t{}).empty());
+}
+
+TEST(CViews, Text_RefersToTheCString) {
+    const char* const text = "Player";
+    const brasa_string_view_t view = brasa_test_view_of(text);
+
+    EXPECT_EQ(view.data, text);
+    EXPECT_EQ(view.size, 6u);
+    EXPECT_EQ(brasa_test_view_of("").size, 0u);
+    EXPECT_EQ(brasa_test_view_of(nullptr).data, nullptr);
+    EXPECT_EQ(brasa_test_view_of(nullptr).size, 0u);
 }

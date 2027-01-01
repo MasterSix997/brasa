@@ -1,3 +1,4 @@
+#include <brasa_core/c/allocator.h>
 #include <brasa_core/memory/allocator.hpp>
 
 #include <gtest/gtest.h>

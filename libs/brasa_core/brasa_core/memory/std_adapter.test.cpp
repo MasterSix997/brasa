@@ -1,3 +1,4 @@
+#include <brasa_core/memory/allocator.hpp>
 #include <brasa_core/memory/counting_allocator.hpp>
 #include <brasa_core/memory/std_adapter.hpp>
 
