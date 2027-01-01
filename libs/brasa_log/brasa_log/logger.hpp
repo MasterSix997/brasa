@@ -90,7 +90,8 @@ namespace brasa::log {
         ///
         /// @param record The message, valid only during the call. To keep it, store a `record.copy()`.
         /// @note Thread safety: called on the thread that logged the message, and never by two threads at the same time.
-        /// @warning Do not log from this function. All loggers share a lock that is held during the call, so the thread would deadlock.
+        /// @warning Do not log or call `Logger::set_suppressed()` from this function.
+        /// All loggers share a lock that is held during the call, so the thread would deadlock.
         virtual void write(const LogRecord& record) = 0;
     };
 
@@ -99,8 +100,8 @@ namespace brasa::log {
     /// `log()` calls the sinks before it returns, in the order in which they are in `sinks`.
     /// It receives a text or a format string with arguments. Without arguments, the message is not formatted, so `{}` is logged as it is.
     ///
-    /// @note Thread safety: `log()` can be called from several threads at the same time.
-    /// Changing `sinks` and calling `set_suppressed()` require that no other thread is using the logger.
+    /// @note Thread safety: `log()` and `set_suppressed()` can be called from several threads at the same time.
+    /// Changing `sinks` requires that no other thread is using the logger.
     class Logger {
     public:
         /// @brief The sinks that receive the messages.
@@ -181,6 +182,7 @@ namespace brasa::log {
         /// @brief Stops or resumes sending messages to the sinks.
         ///
         /// A message logged while the logger is suppressed is discarded, but its arguments are still formatted.
+        /// If another thread is writing a message, waits until the sinks have received it.
         ///
         /// @param suppressed `true` to stop, or `false` to resume.
         void set_suppressed(bool suppressed);

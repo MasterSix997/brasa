@@ -29,10 +29,9 @@ namespace brasa::log {
         Optional<stacktrace::StackTrace> trace,
         LogDesc desc
     ) const {
+        std::lock_guard lock(log_mutex);
         if (m_suppress_logging)
             return;
-
-        std::lock_guard lock(log_mutex);
 
         const LogRecord instant {
             .message = std::move(message),

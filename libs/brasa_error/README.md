@@ -702,5 +702,3 @@ Reset errors before unloading any module that defines their payload, domain or s
 - **Errors:** messages, fields, causes and stack capture can allocate. Origin stack capture is enabled by default in debug builds.
 - **Units and context:** maintain the thread's context stack without allocating on entry or exit.
 - **Faults and reports:** the cost includes stack capture, formatting and sinks. Silencing a fault does not avoid constructing it.
-
-**Known issue:** `ERR_ASSERT_INTEGRITY` still follows the normal path, with `restricted == false`. It must enter the restricted path before formatting, allocations or sink calls.

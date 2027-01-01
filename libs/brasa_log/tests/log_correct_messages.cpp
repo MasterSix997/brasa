@@ -3,7 +3,10 @@
 #include <brasa_log/sinks/console_sink.hpp>
 #include <brasa_log/sinks/stack_trace_format.hpp>
 
+#include <atomic>
+#include <chrono>
 #include <memory>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -205,6 +208,14 @@ TEST(StackTraceFormat, FrameWithoutSourceFile_ShowsWhatIsKnown) {
     EXPECT_EQ(log::format_frame({}), "<unknown>");
 }
 
+TEST(StackTraceFormat, UnknownLineOrColumn_IsLeftOut) {
+    EXPECT_EQ(log::format_frame({.file_path = String("file.cpp"), .line = 10, .column = 20}), "file.cpp:10:20");
+    EXPECT_EQ(log::format_frame({.file_path = String("file.cpp"), .line = 10}), "file.cpp:10");
+    EXPECT_EQ(log::format_frame({.file_path = String("file.cpp")}), "file.cpp");
+    EXPECT_EQ(log::format_frame({.file_path = String("file.cpp"), .column = 20}), "file.cpp");
+    EXPECT_EQ(log::format_frame({.file_path = String("file.cpp"), .line = 10, .function_name = String("run()")}), "file.cpp:10 in run()");
+}
+
 TEST(Logger, CallLogger_PassAllLogRecordsCorrectly) {
     log::Logger logger{};
 
@@ -251,6 +262,44 @@ TEST(Logger, CallLogger_PassAllLogRecordsCorrectly) {
         EXPECT_EQ(frames[0].line, 555);
         EXPECT_EQ(frames[0].function_name, "testing");
     }
+}
+
+TEST(Logger, SuppressedFromAnotherThread_SinksReceiveNothingAfterwards) {
+    class CountSink : public log::ILogSink {
+    public:
+        std::atomic<int> count = 0;
+
+        void write(const log::LogRecord&) override { ++count; }
+    };
+
+    log::Logger logger{};
+    logger.sinks.push_back(std::make_unique<CountSink>());
+    const auto& count = static_cast<CountSink*>(logger.sinks[0].get())->count;
+
+    std::atomic<bool> stop = false;
+    std::vector<std::thread> threads;
+    for (int i = 0; i < 4; ++i) {
+        threads.emplace_back([&] {
+            while (!stop)
+                logger.log("Message");
+        });
+    }
+
+    int late_messages = 0;
+    for (int i = 0; i < 20; ++i) {
+        logger.set_suppressed(true);
+        const int before = count;
+        std::this_thread::sleep_for(std::chrono::microseconds(50));
+        late_messages += count - before;
+        logger.set_suppressed(false);
+        std::this_thread::yield();
+    }
+
+    stop = true;
+    for (auto& thread : threads)
+        thread.join();
+
+    EXPECT_EQ(late_messages, 0);
 }
 
 TEST(Logger, CallLoggerWhenSuppressed_NotPassAnyLog) {

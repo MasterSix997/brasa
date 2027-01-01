@@ -59,12 +59,18 @@ namespace brasa::log {
 
     /// @brief Returns a single line of text with the source location and the function of a frame.
     ///
+    /// A line or column that is unknown is left out.
     /// If the source file is unknown, shows the path of the module. If the module is also unknown, shows the instruction address.
     [[nodiscard]] inline String format_frame(const stacktrace::StackFrame& frame) {
         String s;
-        if (!frame.file_path.empty())
-            s = format_text("{}:{}:{}", frame.file_path, frame.line, frame.column.value_or(0));
-        else if (frame.module_name.has_value())
+        if (!frame.file_path.empty()) {
+            s.assign(frame.file_path);
+            if (frame.line != 0) {
+                s += format_text(":{}", frame.line);
+                if (frame.column.has_value())
+                    s += format_text(":{}", *frame.column);
+            }
+        } else if (frame.module_name.has_value())
             s.assign(*frame.module_name);
         else if (frame.instruction_address.has_value())
             s.assign(*frame.instruction_address);
