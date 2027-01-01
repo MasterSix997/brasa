@@ -45,7 +45,9 @@ namespace brasa {
         }
     };
 
-    /// @brief Hashes texts. A `StringView`, a `String` and a `FixedString` with the same text have the same hash.
+    /// @brief Hashes texts.
+    ///
+    /// A `StringView`, a `String` and a `FixedString` with the same text have the same hash.
     template<typename Key>
         requires(std::is_same_v<Key, StringView> || detail::IS_OWNED_TEXT<Key>)
     struct DefaultHash<Key> {

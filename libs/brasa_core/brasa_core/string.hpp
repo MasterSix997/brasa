@@ -36,7 +36,9 @@ namespace brasa {
     public:
         constexpr String() noexcept = default;
 
-        /// @brief Creates an empty string that uses `allocator`. Does not allocate memory.
+        /// @brief Creates an empty string that uses `allocator`.
+        ///
+        /// Does not allocate memory.
         ///
         /// @param allocator Allocates the memory of the text. If null, the default allocator is used.
         /// @pre `allocator` outlives the string, even if the text is moved to another string.
@@ -88,10 +90,14 @@ namespace brasa {
         /// @return The text, valid until the string changes. Never null, even if nothing was allocated.
         [[nodiscard]] const char* c_str() const noexcept { return m_raw.data != nullptr ? m_raw.data : ""; }
 
-        /// @brief Returns a pointer to the text, or null if nothing was allocated. The pointer returned by `c_str()` is never null.
+        /// @brief Returns a pointer to the text, or null if nothing was allocated.
+        ///
+        /// Unlike this pointer, the one returned by `c_str()` is never null.
         [[nodiscard]] char* data() noexcept { return m_raw.data; }
 
-        /// @brief Returns a pointer to the text, or null if nothing was allocated. The pointer returned by `c_str()` is never null.
+        /// @brief Returns a pointer to the text, or null if nothing was allocated.
+        ///
+        /// Unlike this pointer, the one returned by `c_str()` is never null.
         [[nodiscard]] const char* data() const noexcept { return m_raw.data; }
 
         /// @brief Returns the size of the text in bytes, without the null terminator.
@@ -142,7 +148,9 @@ namespace brasa {
         /// @note Invalidates: pointers to the text, if the capacity changes.
         [[nodiscard]] bool try_reserve(std::uint32_t size) noexcept { return brasa_string_reserve(&m_raw, size); }
 
-        /// @brief Changes the size of the text by removing bytes from the end or adding copies of `fill`. Never reduces the capacity.
+        /// @brief Changes the size of the text by removing bytes from the end or adding copies of `fill`.
+        ///
+        /// Never reduces the capacity.
         ///
         /// @param size New size of the text, in bytes, without the null terminator.
         /// @param fill Byte written to each new position. If omitted, the new positions are filled with null characters.

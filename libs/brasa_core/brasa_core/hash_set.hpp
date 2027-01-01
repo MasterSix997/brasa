@@ -35,7 +35,9 @@ namespace brasa {
 
         constexpr HashSet() noexcept = default;
 
-        /// @brief Creates an empty set that uses `allocator`. Does not allocate memory.
+        /// @brief Creates an empty set that uses `allocator`.
+        ///
+        /// Does not allocate memory.
         ///
         /// @param allocator Allocates the memory of the keys. If null, the default allocator is used.
         /// @pre `allocator` outlives the set, even if the keys are moved to another set.

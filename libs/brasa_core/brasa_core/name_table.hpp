@@ -38,7 +38,9 @@ namespace brasa {
 
         NameTable() noexcept = default;
 
-        /// @brief Creates an empty table that uses `allocator`. Does not allocate memory.
+        /// @brief Creates an empty table that uses `allocator`.
+        ///
+        /// Does not allocate memory.
         ///
         /// @param allocator Allocates the memory of the table and of the texts. If null, the default allocator is used.
         /// @pre `allocator` outlives the table, even if the texts are moved to another table.

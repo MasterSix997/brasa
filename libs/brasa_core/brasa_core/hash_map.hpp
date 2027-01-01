@@ -75,7 +75,9 @@ namespace brasa {
             Value& value;
         };
 
-        /// @brief Refers to an entry like `Entry`, but the value is read-only. Used to iterate over a `const` map.
+        /// @brief Refers to an entry during iteration over a `const` map.
+        ///
+        /// Unlike in `Entry`, the value is read-only.
         struct ConstEntry {
             const Key& key;
             const Value& value;
@@ -95,7 +97,9 @@ namespace brasa {
 
         constexpr HashMap() noexcept = default;
 
-        /// @brief Creates an empty map that uses `allocator`. Does not allocate memory.
+        /// @brief Creates an empty map that uses `allocator`.
+        ///
+        /// Does not allocate memory.
         ///
         /// @param allocator Allocates the memory of the entries. If null, the default allocator is used.
         /// @pre `allocator` outlives the map, even if the entries are moved to another map.

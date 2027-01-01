@@ -7,7 +7,8 @@
 
 namespace brasa {
     namespace {
-        // Take the handler and context from the same installation. Release the lock before dispatch so callbacks can replace the hook.
+        // The lock keeps the handler and its context together, so a handler never receives the context of another hook.
+        // It is released before the handler is called, so the handler can also set a hook.
         class HookSlot {
         public:
             [[nodiscard]] FailureHook load() noexcept {

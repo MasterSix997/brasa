@@ -17,7 +17,7 @@ namespace {
         ~Declared() {}
     };
 
-    // Make the template nontrivial so the default cannot mask whether the opt-in applies to just one specialization.
+    // The destructor makes the trait false by default, so it is true only for the specialization that is declared.
     template<typename A, typename B>
     struct DeclaredPair {
         ~DeclaredPair() {}

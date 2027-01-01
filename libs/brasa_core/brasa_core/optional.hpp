@@ -11,7 +11,9 @@ namespace brasa {
     /// @brief Type of `none`.
     struct None {};
 
-    /// @brief Represents an empty `Optional`. Assigning it to an `Optional` destroys the value.
+    /// @brief Represents an empty `Optional`.
+    ///
+    /// Assigning it to an `Optional` destroys the value.
     inline constexpr None none{};
 
     /// @brief Holds a value of type `T`, or no value.

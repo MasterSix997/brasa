@@ -17,8 +17,11 @@ target_sources(brasa_core PUBLIC
     FILE_SET HEADERS
     BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}"
     FILES
+        brasa_core/algorithm.hpp
+        brasa_core/callback.hpp
         brasa_core/export.h
         brasa_core/failure.hpp
+        brasa_core/function_ref.hpp
         brasa_core/optional.hpp
         brasa_core/span.hpp
         brasa_core/std_interop.hpp
@@ -44,6 +47,7 @@ target_sources(brasa_core PUBLIC
         brasa_core/container/element_ops.hpp
         brasa_core/container/detail/hash_table.hpp
         brasa_core/container/detail/hash_table_data.hpp
+        brasa_core/container/detail/sort.hpp
         brasa_core/container/detail/vector_base.hpp
         brasa_core/container/detail/vector_buffer.hpp
 
@@ -65,6 +69,7 @@ target_sources(brasa_core PUBLIC
         brasa_core/type/relocatable.hpp
         brasa_core/type/type_id.hpp
         brasa_core/type/type_name.hpp
+        brasa_core/type/detail/callable.hpp
         brasa_core/type/detail/signature.hpp
 )
 

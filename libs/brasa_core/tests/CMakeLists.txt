@@ -9,6 +9,9 @@ brasa_add_tests(core SOURCES
     c_vector_check.c
     c_string_test.cpp
     c_string_check.c
+    ../brasa_core/algorithm.test.cpp
+    ../brasa_core/callback.test.cpp
+    ../brasa_core/function_ref.test.cpp
     ../brasa_core/failure.test.cpp
     ../brasa_core/failure_release.test.cpp
     ../brasa_core/type/relocatable.test.cpp

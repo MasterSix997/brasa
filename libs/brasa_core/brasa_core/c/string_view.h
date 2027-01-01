@@ -23,9 +23,9 @@ typedef struct brasa_string_view_t {
     uint32_t size;
 } brasa_string_view_t;
 
-/// @brief Refers to the text of a C string, without its null terminator. The text is not copied.
+/// @brief Refers to the text of a C string, without its null terminator.
 ///
-/// Lets a string literal be passed as an argument, as in `brasa_name(brasa_text("Player"))`.
+/// The text is not copied. Use it to pass a string literal as an argument, as in `brasa_name(brasa_text("Player"))`.
 ///
 /// @param text A null-terminated string, or `NULL` for an empty view.
 /// @pre The text has at most `UINT32_MAX` bytes.

@@ -10,6 +10,9 @@
 #include <utility>
 
 namespace brasa {
+    /// @brief Value returned by the search functions of sequences and texts when nothing is found.
+    inline constexpr std::uint32_t npos = UINT32_MAX;
+
     /// @brief Accepts a type with `size()` and a `data()` that returns a pointer to elements of type `T`.
     ///
     /// `T` can be more `const` than the elements. A container of a class derived from `T` is not accepted.

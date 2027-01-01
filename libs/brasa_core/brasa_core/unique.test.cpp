@@ -1,3 +1,4 @@
+#include <brasa_core/container/element_ops.hpp>
 #include <brasa_core/memory/counting_allocator.hpp>
 #include <brasa_core/memory/create.hpp>
 #include <brasa_core/type/relocatable.hpp>
@@ -21,6 +22,7 @@ namespace {
 
     static_assert(sizeof(Unique<int>) == 2 * sizeof(void*));
     static_assert(is_trivially_relocatable_v<Unique<int>>);
+    static_assert(is_zero_constructible_v<Unique<int>>);
     static_assert(!std::is_copy_constructible_v<Unique<int>>);
     static_assert(!std::is_convertible_v<Unique<Derived>, Unique<Base>>);
 }

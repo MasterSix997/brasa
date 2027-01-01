@@ -25,18 +25,22 @@ namespace brasa {
     public:
         constexpr Name() noexcept = default;
 
-        /// @brief Hashes `text`. An empty text means no name.
+        /// @brief Creates the name of `text`, or an empty name if `text` is empty.
         constexpr explicit Name(StringView text) noexcept
             : m_hash(hash_of(text)) {}
 
-        /// @brief Returns the name with a known hash, such as one read from a file or a `brasa_name_t`. Zero means no name.
+        /// @brief Returns the name with a known hash, such as one read from a file or a `brasa_name_t`.
+        ///
+        /// @param hash The hash of the name. Zero means no name.
         [[nodiscard]] static constexpr Name from_hash(std::uint64_t hash) noexcept {
             Name name;
             name.m_hash = hash;
             return name;
         }
 
-        /// @brief Returns the hash of the name, or zero if there is no name. In C, it is the value of a `brasa_name_t`.
+        /// @brief Returns the hash of the name, or zero if there is no name.
+        ///
+        /// In C, it is the value of a `brasa_name_t`.
         [[nodiscard]] constexpr std::uint64_t hash() const noexcept { return m_hash; }
 
         /// @brief Returns `true` if there is no name.
@@ -44,7 +48,9 @@ namespace brasa {
 
         [[nodiscard]] friend constexpr bool operator==(Name left, Name right) noexcept = default;
 
-        /// @brief Compares the hashes. The resulting order is always the same, but it is not alphabetical.
+        /// @brief Compares the hashes.
+        ///
+        /// The resulting order is always the same, but it is not alphabetical.
         [[nodiscard]] friend constexpr std::strong_ordering operator<=>(Name left, Name right) noexcept = default;
 
     private:

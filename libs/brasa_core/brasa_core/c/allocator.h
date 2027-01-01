@@ -31,15 +31,21 @@ extern "C" {
 typedef struct brasa_allocator_t {
     void* context;
 
-    /// @brief Allocates `size` bytes aligned to `alignment`. Returns `NULL` on failure.
+    /// @brief Allocates `size` bytes aligned to `alignment`.
+    ///
+    /// @return The block, or `NULL` on failure.
     void* (*allocate)(void* context, size_t size, size_t alignment);
 
-    /// @brief Resizes a block, preserving the first `min(old_size, new_size)` bytes. The block may move.
+    /// @brief Resizes a block, keeping its first `min(old_size, new_size)` bytes.
     ///
-    /// On failure, returns `NULL` and leaves the original block unchanged.
+    /// The block may move.
+    ///
+    /// @return The resized block, or `NULL` on failure. The original block is then unchanged.
     void* (*reallocate)(void* context, void* pointer, size_t old_size, size_t new_size, size_t alignment);
 
-    /// @brief Frees a block. `size` and `alignment` match its allocation, or its last resize.
+    /// @brief Frees a block.
+    ///
+    /// `size` is the current size of the block, and `alignment` is the one used to allocate it.
     void (*deallocate)(void* context, void* pointer, size_t size, size_t alignment);
 } brasa_allocator_t;
 

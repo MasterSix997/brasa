@@ -18,7 +18,7 @@ namespace brasa::memory::detail {
     }
 
     void ScratchArenaBase::reset() noexcept {
-        // Return chunks newest first so an arena parent can reclaim its most recent block when it is still the last allocation.
+        // The newest chunk is freed first. If the parent is an arena and the chunk is its last block, the parent can use that space again.
         while (m_chunks != nullptr) {
             Chunk* const previous = m_chunks->previous;
             allocator_or_default(m_parent).deallocate(m_chunks, m_chunks->size, alignof(Chunk));
@@ -39,7 +39,7 @@ namespace brasa::memory::detail {
 
     void* ScratchArenaBase::do_reallocate(void* pointer, std::size_t old_size, std::size_t new_size, std::size_t alignment) noexcept {
         auto* const block = static_cast<std::byte*>(pointer);
-        // SAFETY: `m_last` can only point into the current buffer, so equality makes the subtraction within that buffer.
+        // SAFETY: `m_last` is in the same buffer or chunk as `m_end`, so the subtraction is valid if `block` is equal to it.
         if (block == m_last && new_size <= static_cast<std::size_t>(m_end - block)) {
             m_cursor = block + new_size;
             return block;
@@ -50,7 +50,7 @@ namespace brasa::memory::detail {
 
         void* const moved = do_allocate(new_size, alignment);
         if (moved != nullptr)
-            // SAFETY: the arena retains the old storage, and the new block is disjoint and larger than `old_size`.
+            // SAFETY: the new block is larger than `old_size` and does not overlap the old one, which stays in the arena.
             std::memcpy(moved, block, old_size);
 
         return moved;
@@ -66,7 +66,7 @@ namespace brasa::memory::detail {
 
     void* ScratchArenaBase::take(std::size_t size, std::size_t alignment) noexcept {
         const std::size_t padding = (alignment - reinterpret_cast<std::uintptr_t>(m_cursor) % alignment) % alignment;
-        // SAFETY: the cursor and end refer to the same buffer, or both are null before a buffer is acquired.
+        // SAFETY: both pointers are in the same buffer or chunk, or both are null if there is none yet.
         const auto available = static_cast<std::size_t>(m_end - m_cursor);
         if (padding > available || size > available - padding)
             return nullptr;
@@ -90,7 +90,7 @@ namespace brasa::memory::detail {
         Allocator& parent = allocator_or_default(m_parent);
         void* block = parent.try_allocate(chunk_size, alignof(Chunk));
         if (block == nullptr && chunk_size > size + overhead) {
-            // The parent may still have room for this request alone.
+            // The parent can still have room for a chunk that holds only this block.
             chunk_size = size + overhead;
             block = parent.try_allocate(chunk_size, alignof(Chunk));
         }
@@ -98,7 +98,7 @@ namespace brasa::memory::detail {
         if (block == nullptr)
             return false;
 
-        // SAFETY: the parent block is aligned for `Chunk` and reserves room for its header before the usable bytes.
+        // SAFETY: `block` is aligned for `Chunk` and has room for it before the bytes that the arena uses.
         m_chunks = ::new (block) Chunk{.previous = m_chunks, .size = chunk_size};
         m_cursor = static_cast<std::byte*>(block) + sizeof(Chunk);
         m_end = static_cast<std::byte*>(block) + chunk_size;

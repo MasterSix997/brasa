@@ -12,9 +12,6 @@
 namespace brasa {
     class StringView;
 
-    /// @brief Value returned by the search functions of `StringView` when nothing is found.
-    inline constexpr std::uint32_t npos = UINT32_MAX;
-
     namespace detail {
         [[nodiscard]] BRASA_CORE_API std::uint32_t find_byte(const char* data, std::uint32_t size, char character) noexcept;
     }
@@ -223,7 +220,9 @@ namespace brasa {
         std::uint32_t m_size = 0;
     };
 
-    /// @brief Converts an uppercase ASCII letter to lowercase. Any other byte is returned unchanged.
+    /// @brief Converts an uppercase ASCII letter to lowercase.
+    ///
+    /// @return The lowercase letter, or `character` itself if it is not an uppercase ASCII letter.
     [[nodiscard]] constexpr char ascii_lower(char character) noexcept {
         return character >= 'A' && character <= 'Z' ? static_cast<char>(character + ('a' - 'A')) : character;
     }
@@ -268,6 +267,8 @@ namespace brasa {
     /// In invalid text, each sequence that `utf8_decode()` skips counts as one.
     [[nodiscard]] BRASA_CORE_API std::uint32_t utf8_count(StringView text) noexcept;
 
-    /// @brief Checks whether the whole text is valid UTF-8. An empty text is valid.
+    /// @brief Checks whether the whole text is valid UTF-8.
+    ///
+    /// An empty text is valid.
     [[nodiscard]] BRASA_CORE_API bool utf8_valid(StringView text) noexcept;
 }

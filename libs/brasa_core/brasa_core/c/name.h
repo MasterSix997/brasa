@@ -10,13 +10,16 @@
 extern "C" {
 #endif
 
-/// @brief Identifies a name by the 64-bit hash of its text. Zero means no name.
+/// @brief Identifies a name by the 64-bit hash of its text.
 ///
+/// Zero means no name.
 /// The value depends only on the text, so it is the same on every platform and can be saved to a file.
 /// In C++, `brasa::Name` holds the same value. Convert with its `hash()` and `from_hash()`.
 typedef uint64_t brasa_name_t;
 
-/// @brief Returns the name of `text`, or zero if `text` is empty. `text` is used only during the call.
+/// @brief Returns the name of `text`, or zero if `text` is empty.
+///
+/// `text` is used only during the call.
 BRASA_CORE_API brasa_name_t brasa_name(brasa_string_view_t text);
 
 #ifdef __cplusplus

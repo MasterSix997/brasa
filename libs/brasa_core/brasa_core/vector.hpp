@@ -37,7 +37,9 @@ namespace brasa {
     public:
         constexpr Vector() noexcept = default;
 
-        /// @brief Creates an empty vector that uses `allocator`. Does not allocate memory.
+        /// @brief Creates an empty vector that uses `allocator`.
+        ///
+        /// Does not allocate memory.
         ///
         /// @param allocator Allocates the memory of the elements. If null, the default allocator is used.
         /// @pre `allocator` outlives the vector, even if the elements are moved to another vector.

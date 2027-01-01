@@ -65,11 +65,15 @@ typedef struct brasa_element_ops_t {
     uint32_t size;
     uint32_t alignment;
     uint32_t flags;
-    /// @brief Default-constructs `count` elements in uninitialized memory. `NULL` if the type has no default constructor.
+    /// @brief Default-constructs `count` elements in uninitialized memory.
+    ///
+    /// It is `NULL` if the type has no default constructor.
     void (*construct)(void* elements, uint32_t count, void* context);
     /// @brief Destroys `count` elements without freeing their memory.
     void (*destroy)(void* elements, uint32_t count, void* context);
-    /// @brief Copies `count` elements to uninitialized memory. `NULL` if the type cannot be copied.
+    /// @brief Copies `count` elements to uninitialized memory.
+    ///
+    /// It is `NULL` if the type cannot be copied.
     void (*copy)(void* destination, const void* source, uint32_t count, void* context);
     void* context;
 } brasa_element_ops_t;

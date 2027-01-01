@@ -1,5 +1,6 @@
 #pragma once
 
+#include <brasa_core/container/element_ops.hpp>
 #include <brasa_core/failure.hpp>
 #include <brasa_core/memory/allocator.hpp>
 #include <brasa_core/memory/create.hpp>
@@ -12,12 +13,13 @@ namespace brasa {
     template<typename T>
     class Unique;
 
-    /// @brief Creates an object with `allocator` and returns the `Unique` that owns it.
+    /// @brief Creates an object owned by a `Unique`, using a chosen allocator.
     ///
-    /// A null `allocator` means the default allocator.
     /// If the allocation fails, reports `FailureKind::OutOfMemory` through `fail()`, which does not return.
     /// If the constructor throws, frees the memory and lets the exception propagate.
     ///
+    /// @param allocator Allocates and later frees the object. If null, the default allocator is used.
+    /// @param args Arguments forwarded to the constructor of `T`.
     /// @pre `allocator` outlives the object, even if the object is moved to another `Unique` or released.
     template<typename T, typename... Args>
     [[nodiscard]] Unique<T> make_unique_in(memory::Allocator* allocator, Args&&... args);
@@ -90,12 +92,15 @@ namespace brasa {
     template<typename T>
     struct is_trivially_relocatable<Unique<T>> : std::true_type {};
 
+    template<typename T>
+    struct is_zero_constructible<Unique<T>> : std::true_type {};
+
     template<typename T, typename... Args>
     [[nodiscard]] Unique<T> make_unique_in(memory::Allocator* allocator, Args&&... args) {
         return Unique<T>(memory::create<T>(allocator, std::forward<Args>(args)...), allocator);
     }
 
-    /// @brief Creates an object with the default allocator and returns the `Unique` that owns it.
+    /// @brief Creates an object owned by a `Unique`, using the default allocator.
     ///
     /// If the allocation fails, reports `FailureKind::OutOfMemory` through `fail()`, which does not return.
     /// If the constructor throws, frees the memory and lets the exception propagate.
