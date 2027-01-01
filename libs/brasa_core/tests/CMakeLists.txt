@@ -17,6 +17,7 @@ brasa_add_tests(core SOURCES
     ../brasa_core/type/relocatable.test.cpp
     ../brasa_core/optional.test.cpp
     ../brasa_core/span.test.cpp
+    ../brasa_core/std_format.test.cpp
     ../brasa_core/std_interop.test.cpp
     ../brasa_core/string_view.test.cpp
     ../brasa_core/unique.test.cpp

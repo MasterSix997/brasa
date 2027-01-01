@@ -1,3 +1,4 @@
 brasa_declare_module(stacktrace TARGET brasa_stacktrace PACKAGE BrasaStacktrace)
 brasa_declare_feature(stacktrace_cpptrace DEFAULT ON)
+brasa_module_dependency(stacktrace MODULE core SCOPE PUBLIC)
 brasa_module_dependency(stacktrace EXTERNAL cpptrace SCOPE PRIVATE FEATURE stacktrace_cpptrace)

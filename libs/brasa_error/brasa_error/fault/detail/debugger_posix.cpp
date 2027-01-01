@@ -1,6 +1,9 @@
 #include "transport.hpp"
 
+#include <brasa_core/string_view.hpp>
+
 #include <csignal>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <unistd.h>
@@ -30,13 +33,13 @@ namespace brasa::err::detail {
         }
     }
 
-    void write_restricted(std::string_view text) noexcept {
+    void write_restricted(StringView text) noexcept {
         while (!text.empty()) {
             const auto count = ::write(STDERR_FILENO, text.data(), text.size());
             if (count <= 0)
                 return;
 
-            text.remove_prefix(static_cast<std::size_t>(count));
+            text = text.substr(static_cast<std::uint32_t>(count));
         }
     }
 

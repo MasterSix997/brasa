@@ -15,6 +15,9 @@
  * @endcode
  */
 
+#include <brasa_core/std_format.hpp>
+#include <brasa_core/string.hpp>
+#include <brasa_core/string_view.hpp>
 #include <brasa_error/detail/domain.hpp>
 #include <brasa_error/export.h>
 #include <brasa_error/fault/fault.hpp>
@@ -23,8 +26,6 @@
 #include <cstdint>
 #include <format>
 #include <source_location>
-#include <string>
-#include <string_view>
 #include <utility>
 
 namespace brasa::err {
@@ -33,16 +34,16 @@ namespace brasa::err {
 
     template<>
     struct domain_traits<AssertCode> {
-        static constexpr std::string_view stable_key = "brasa.error.assert_code";
+        static constexpr StringView stable_key = "brasa.error.assert_code";
     };
 
     namespace detail {
-        [[noreturn]] BRASA_ERROR_API void integrity_failed(std::string_view condition, std::source_location site) noexcept;
+        [[noreturn]] BRASA_ERROR_API void integrity_failed(StringView condition, std::source_location site) noexcept;
         [[noreturn]] BRASA_ERROR_API void assert_failed(
             FaultKind kind,
-            std::string_view condition,
+            StringView condition,
             std::source_location site,
-            std::string message
+            String message
         );
 
         /// @note Taking the condition through a call keeps MSVC from warning (C4127) when it is a constant.
@@ -50,13 +51,13 @@ namespace brasa::err {
             return !condition;
         }
 
-        [[nodiscard]] inline std::string assert_message() {
+        [[nodiscard]] inline String assert_message() {
             return {};
         }
 
         template<typename... Args>
-        [[nodiscard]] std::string assert_message(std::format_string<Args...> format, Args&&... args) {
-            return std::format(format, std::forward<Args>(args)...);
+        [[nodiscard]] String assert_message(std::format_string<Args...> format, Args&&... args) {
+            return format_text(format, std::forward<Args>(args)...);
         }
     }
 }

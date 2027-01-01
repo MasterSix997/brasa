@@ -5,22 +5,22 @@
  * @brief Names scopes in the current thread's report context. Scopes that reports show as a path, such as `App > Editor > Script:player.lua`.
  */
 
+#include <brasa_core/optional.hpp>
+#include <brasa_core/string.hpp>
+#include <brasa_core/string_view.hpp>
 #include <brasa_error/export.h>
 #include <brasa_error/fault/fault.hpp>
 #include <brasa_error/fault/policy.hpp>
 
 #include <cstdint>
-#include <optional>
-#include <string>
-#include <string_view>
 
 namespace brasa::err {
     namespace detail {
         /// @brief One entry of the context stack. It lives on the stack of whoever opened it, so opening never allocates.
         struct ContextFrame {
-            std::string_view name;
+            StringView name;
             /// @brief Empty for a frame that only names its part of the path.
-            std::optional<ContainmentScope> contains = std::nullopt;
+            Optional<ContainmentScope> contains = none;
             const FaultPolicy* policy = nullptr;
             /// @brief Reports and faults raised while this frame was open, in its own body or deeper.
             std::uint32_t contamination = 0;
@@ -41,7 +41,7 @@ namespace brasa::err {
     /// @warning `name` must outlive the scope. Scopes must close in the reverse order they were opened, which RAII gives.
     class ContextScope {
     public:
-        explicit ContextScope(std::string_view name) noexcept : m_frame{.name = name} { detail::push_frame(m_frame); }
+        explicit ContextScope(StringView name) noexcept : m_frame{.name = name} { detail::push_frame(m_frame); }
         ~ContextScope() { detail::pop_frame(m_frame); }
 
         ContextScope(const ContextScope&) = delete;
@@ -52,5 +52,5 @@ namespace brasa::err {
     };
 
     /// @brief The names of the current thread's open scopes and units, outermost first, joined by ` > `.
-    [[nodiscard]] BRASA_ERROR_API std::string context_path();
+    [[nodiscard]] BRASA_ERROR_API String context_path();
 }

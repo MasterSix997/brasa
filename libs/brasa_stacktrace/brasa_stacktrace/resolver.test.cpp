@@ -1,3 +1,4 @@
+#include <brasa_core/string_view.hpp>
 #include <brasa_stacktrace/resolver.hpp>
 
 #include <gtest/gtest.h>
@@ -89,8 +90,8 @@ TEST(Resolver, CaptureTrace_DoesNotReportModuleAsSourceFile) {
     const auto trace = stacktrace::capture_trace();
 
     for (const auto& frame : trace.frames) {
-        EXPECT_FALSE(frame.file_path.ends_with(".exe") || frame.file_path.ends_with(".dll") || frame.file_path.ends_with(".DLL"))
-            << frame.file_path;
+        const StringView path = frame.file_path;
+        EXPECT_FALSE(path.ends_with(".exe") || path.ends_with(".dll") || path.ends_with(".DLL")) << frame.file_path.c_str();
         EXPECT_TRUE(frame.file_path.empty() || !frame.module_name.has_value());
     }
 }

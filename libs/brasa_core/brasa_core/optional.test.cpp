@@ -1,4 +1,5 @@
 #include <brasa_core/optional.hpp>
+#include <brasa_core/string.hpp>
 #include <brasa_core/type/relocatable.hpp>
 #include <brasa_core/unique.hpp>
 
@@ -166,3 +167,50 @@ TEST(OptionalDeathTest, EmptyAccess_IsRejected) {
     EXPECT_DEATH((void)optional->x, "optional is empty");
 }
 #endif
+
+TEST(Optional, Copy_CopiesValueWithoutCopyConstructor) {
+    const Optional<String> original(String("text"));
+    const Optional<String> copy = original.copy();
+
+    ASSERT_TRUE(copy.has_value());
+    EXPECT_EQ(*copy, "text");
+    EXPECT_EQ(*original, "text");
+    EXPECT_NE(copy->data(), original->data());
+}
+
+TEST(Optional, CopyOfEmpty_IsEmpty) {
+    EXPECT_FALSE(Optional<String>().copy().has_value());
+}
+
+TEST(Optional, Equality_ComparesPresenceAndValue) {
+    const Optional<int> three(3);
+    const Optional<int> four(4);
+    const Optional<int> empty;
+
+    EXPECT_TRUE(three == Optional<int>(3));
+    EXPECT_FALSE(three == four);
+    EXPECT_FALSE(three == empty);
+    EXPECT_FALSE(empty == three);
+    EXPECT_TRUE(empty == Optional<int>());
+}
+
+TEST(Optional, EqualityWithValue_IsFalseWhenEmpty) {
+    const Optional<int> zero(0);
+    const Optional<int> empty;
+
+    EXPECT_TRUE(zero == 0);
+    EXPECT_TRUE(0 == zero);
+    EXPECT_TRUE(zero != 1);
+    EXPECT_FALSE(empty == 0);
+    EXPECT_TRUE(empty == none);
+    EXPECT_TRUE(zero != none);
+}
+
+TEST(Optional, EqualityWithAnotherType_UsesComparisonOfValue) {
+    const Optional<String> name(String("Player"));
+
+    EXPECT_TRUE(name == "Player");
+    EXPECT_TRUE(name == StringView("Player"));
+    EXPECT_FALSE(name == "Enemy");
+    EXPECT_TRUE(name == Optional<StringView>("Player"));
+}

@@ -1,4 +1,5 @@
 #include "platform.hpp"
+#include <brasa_core/string_view.hpp>
 #include <brasa_error/fault/detail/transport.hpp>
 
 #ifndef NOMINMAX
@@ -36,7 +37,7 @@ namespace brasa::err::crash::detail {
             return code == 0xE06D7363 || code == 0x20474343 || code == 0x21474343 || code == 0x22474343;
         }
 
-        std::string_view exception_description(DWORD code) noexcept {
+        StringView exception_description(DWORD code) noexcept {
             switch (code) {
                 case EXCEPTION_ACCESS_VIOLATION:
                     return "access violation";
@@ -174,7 +175,7 @@ namespace brasa::err::crash::detail {
         return {};
     }
 
-    void write_raw(std::string_view text) noexcept {
+    void write_raw(StringView text) noexcept {
         err::detail::write_restricted(text);
     }
 }

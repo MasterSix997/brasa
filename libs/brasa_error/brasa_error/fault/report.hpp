@@ -1,5 +1,9 @@
 #pragma once
 
+#include <brasa_core/optional.hpp>
+#include <brasa_core/span.hpp>
+#include <brasa_core/string.hpp>
+#include <brasa_core/string_view.hpp>
 #include <brasa_stacktrace/stack_trace.hpp>
 #include <brasa_error/detail/domain.hpp>
 #include <brasa_error/detail/error.hpp>
@@ -12,11 +16,7 @@
 
 #include <cstdint>
 #include <memory>
-#include <optional>
 #include <source_location>
-#include <span>
-#include <string>
-#include <string_view>
 #include <thread>
 #include <type_traits>
 #include <utility>
@@ -39,33 +39,33 @@ namespace brasa::err {
     public:
         ReportKind kind = ReportKind::Report;
         /// @brief Empty for a Swallowed event, whose fault no longer exists.
-        std::optional<ErrorView> error;
+        Optional<ErrorView> error;
         /// @brief Empty for a Report event.
-        std::optional<FaultKind> fault;
+        Optional<FaultKind> fault;
         /// @brief Scope the fault needs after the policy. Empty for a Report event.
-        std::optional<ContainmentScope> required;
+        Optional<ContainmentScope> required;
         /// @brief Name of the unit that will contain the fault, for a Fault event.
-        std::string_view contained_by;
+        StringView contained_by;
         /// @brief Why the process aborts, for an Abort event, or how the fault was lost, for a Swallowed event.
-        std::string_view note;
+        StringView note;
         /// @brief The context path when the event happened.
-        std::string_view context;
+        StringView context;
         /// @brief Records the fault's raise site, or the reported error's origin.
         Origin site{};
         std::thread::id thread;
         /// @brief Return addresses captured at the raise, or at the error's origin for a report.
-        std::span<const std::uintptr_t> frames;
+        Span<const std::uintptr_t> frames;
 
         /// @brief The frames resolved to symbols and source lines.
         /// @note Resolved on the first call and shared by every later call and sink for this event. Resolving is slow.
         [[nodiscard]] const stacktrace::StackTrace& stack() const;
 
     private:
-        mutable std::optional<stacktrace::StackTrace> m_stack;
+        mutable Optional<stacktrace::StackTrace> m_stack;
     };
 
     /// @brief Describes an event with its context, resolution and resolved stack.
-    [[nodiscard]] BRASA_ERROR_API std::string describe(const ReportEvent& event);
+    [[nodiscard]] BRASA_ERROR_API String describe(const ReportEvent& event);
 
     /// @brief Receives report and fault events for an editor, log or IDE.
     /// @note Thread safety: write may run concurrently on different threads. The sink synchronizes its own state.
@@ -104,7 +104,7 @@ namespace brasa::err {
 
     namespace detail {
         /// @brief Counts the report on the open units and asks the policy; empty when the report must not be written.
-        [[nodiscard]] BRASA_ERROR_API std::optional<Resolution> begin_report(
+        [[nodiscard]] BRASA_ERROR_API Optional<Resolution> begin_report(
             std::uint64_t domain,
             std::uint32_t code,
             Origin site

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <brasa_core/std_interop.hpp>
 #include <brasa_error/fault.hpp>
 
 #include <memory>
@@ -24,14 +25,18 @@ namespace brasa::err::testing {
         void write(const ReportEvent& event) noexcept override {
             RecordedEvent& recorded = events.emplace_back();
             recorded.kind = event.kind;
-            recorded.fault = event.fault;
-            recorded.required = event.required;
-            recorded.contained_by = event.contained_by;
-            recorded.note = event.note;
-            recorded.context = event.context;
+            if (event.fault)
+                recorded.fault = *event.fault;
+
+            if (event.required)
+                recorded.required = *event.required;
+
+            recorded.contained_by = to_std_string_view(event.contained_by);
+            recorded.note = to_std_string_view(event.note);
+            recorded.context = to_std_string_view(event.context);
             if (event.error) {
-                recorded.message = event.error->message();
-                recorded.code_name = event.error->code_name();
+                recorded.message = to_std_string_view(event.error->message());
+                recorded.code_name = to_std_string_view(event.error->code_name());
             }
         }
 

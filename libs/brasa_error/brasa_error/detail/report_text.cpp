@@ -1,32 +1,33 @@
+#include <brasa_core/string.hpp>
+#include <brasa_core/string_view.hpp>
 #include <brasa_error/detail/error_view.hpp>
 
 #include <charconv>
-#include <cstddef>
-#include <string>
+#include <cstdint>
 
 namespace brasa::err {
     namespace {
-        void append_number(std::string& out, std::uint64_t value) {
+        void append_number(String& out, std::uint64_t value) {
             char buffer[24];
             const auto converted = std::to_chars(buffer, buffer + sizeof(buffer), value);
-            out.append(buffer, converted.ptr);
+            out.append(StringView(buffer, static_cast<std::uint32_t>(converted.ptr - buffer)));
         }
 
-        void append_line(std::string& out, std::size_t indent) {
+        void append_line(String& out, std::uint32_t indent) {
             out += '\n';
-            out.append(indent, ' ');
+            out.resize(out.size() + indent, ' ');
         }
 
-        void append_error(std::string& out, const ErrorView& error, std::size_t indent) {
+        void append_error(String& out, const ErrorView& error, std::uint32_t indent) {
             out += error.domain_name();
             out += "::";
-            if (const std::string_view name = error.code_name(); !name.empty()) {
+            if (const StringView name = error.code_name(); !name.empty()) {
                 out += name;
             } else {
                 out += '#';
                 append_number(out, error.code());
             }
-            if (const std::string_view text = error.message(); !text.empty()) {
+            if (const StringView text = error.message(); !text.empty()) {
                 out += ": ";
                 out += text;
             }
@@ -42,7 +43,7 @@ namespace brasa::err {
             if (origin.line != 0) {
                 append_line(out, indent + 2);
                 out += "at ";
-                const std::string_view function = origin.function ? origin.function : "";
+                const StringView function = origin.function ? origin.function : "";
                 if (!function.empty()) {
                     out += function;
                     out += " (";
@@ -63,8 +64,8 @@ namespace brasa::err {
         }
     }
 
-    std::string describe(ErrorView error) {
-        std::string out;
+    String describe(ErrorView error) {
+        String out;
         append_error(out, error, 0);
         return out;
     }

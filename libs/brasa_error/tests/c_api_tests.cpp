@@ -33,7 +33,7 @@ static_assert(offsetof(brasa_error, data) == 0);
 static_assert(std::is_trivially_destructible_v<brasa_error>);
 
 namespace {
-    std::string_view text(brasa_str value) {
+    std::string_view text(brasa_string_view_t value) {
         return value.size ? std::string_view(value.data, value.size) : std::string_view{};
     }
 
@@ -47,10 +47,6 @@ namespace {
         OwnedError(const OwnedError&) = delete;
         OwnedError& operator=(const OwnedError&) = delete;
     };
-}
-
-TEST(CApi, AbiVersion_MatchesHeader) {
-    EXPECT_EQ(brasa_error_c_abi_version(), BRASA_ERROR_C_ABI_VERSION);
 }
 
 TEST(CApi, ZeroInitializedError_ReadsAsSuccess) {
@@ -207,7 +203,7 @@ TEST(CApi, View_BorrowsCauseChain) {
 
 TEST(CApi, Describe_MeasuresTextWithoutBuffer) {
     const OwnedError error(err::c::release(err::fail(ParseCode::invalid).set_message("bad header")));
-    const auto expected = err::describe(err::c::view(error.value));
+    const std::string expected = err::describe(err::c::view(error.value)).c_str();
 
     const auto measured = brasa_error_describe(&error.value, nullptr, 0);
 
@@ -216,7 +212,7 @@ TEST(CApi, Describe_MeasuresTextWithoutBuffer) {
 
 TEST(CApi, Describe_WritesFullText) {
     const OwnedError error(err::c::release(err::fail(ParseCode::invalid).set_message("bad header")));
-    const auto expected = err::describe(err::c::view(error.value));
+    const std::string expected = err::describe(err::c::view(error.value)).c_str();
     std::string buffer(expected.size() + 1, 'x');
 
     const auto written = brasa_error_describe(&error.value, buffer.data(), buffer.size());
@@ -227,7 +223,7 @@ TEST(CApi, Describe_WritesFullText) {
 
 TEST(CApi, Describe_TruncatesAndReturnsFullLength) {
     const OwnedError error(err::c::release(err::fail(ParseCode::invalid).set_message("bad header")));
-    const auto expected = err::describe(err::c::view(error.value));
+    const std::string expected = err::describe(err::c::view(error.value)).c_str();
     std::array<char, 8> buffer{};
 
     const auto written = brasa_error_describe(&error.value, buffer.data(), buffer.size());
@@ -238,7 +234,7 @@ TEST(CApi, Describe_TruncatesAndReturnsFullLength) {
 
 TEST(CApi, Describe_WritesOnlyTerminatorToSingleByteBuffer) {
     const OwnedError error(err::c::release(err::fail(ParseCode::invalid).set_message("bad header")));
-    const auto expected = err::describe(err::c::view(error.value));
+    const std::string expected = err::describe(err::c::view(error.value)).c_str();
     char buffer = 'x';
 
     const auto written = brasa_error_describe(&error.value, &buffer, 1);

@@ -8,6 +8,7 @@ target_sources(brasa_core PRIVATE
     brasa_core/memory/scratch_arena.cpp
     brasa_core/container/detail/hash_table.cpp
     brasa_core/name.cpp
+    brasa_core/std_format.cpp
     brasa_core/string.cpp
     brasa_core/string_view.cpp
     brasa_core/vector.cpp
@@ -24,6 +25,7 @@ target_sources(brasa_core PUBLIC
         brasa_core/function_ref.hpp
         brasa_core/optional.hpp
         brasa_core/span.hpp
+        brasa_core/std_format.hpp
         brasa_core/std_interop.hpp
         brasa_core/unique.hpp
         brasa_core/string_view.hpp

@@ -1,12 +1,14 @@
 #include "transport.hpp"
 
+#include <brasa_core/string_view.hpp>
+
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
 
 namespace brasa::err::detail {
-    void write_restricted(std::string_view text) noexcept {
+    void write_restricted(StringView text) noexcept {
         const HANDLE output = GetStdHandle(STD_ERROR_HANDLE);
         if (output == nullptr || output == INVALID_HANDLE_VALUE)
             return;

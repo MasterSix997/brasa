@@ -1,7 +1,6 @@
 #pragma once
 #include <brasa_stacktrace/stack_trace.hpp>
 
-#include <iterator>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -19,7 +18,7 @@ namespace brasa::stacktrace {
 
         /// @brief Returns a copy of the stored trace.
         [[nodiscard]] StackTrace capture() const override {
-            return m_trace;
+            return m_trace.copy();
         }
 
     private:
@@ -55,11 +54,8 @@ namespace brasa::stacktrace {
 
                 auto partial = provider->capture();
 
-                combined.frames.insert(
-                    combined.frames.end(),
-                    std::make_move_iterator(partial.frames.begin()),
-                    std::make_move_iterator(partial.frames.end())
-                );
+                for (StackFrame& frame : partial.frames)
+                    combined.add_frame(std::move(frame));
             }
 
             return combined;

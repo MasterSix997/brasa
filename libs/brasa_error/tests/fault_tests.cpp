@@ -61,7 +61,7 @@ TEST(Fault, Describe_StartsWithKindAndIndentsError) {
     auto error = err::fail(ParseCode::invalid, "bad header").with("path", "a.txt");
     const err::Fault fault(err::FaultKind::Raised, std::move(error));
 
-    const std::string text = err::describe(fault);
+    const std::string text = err::describe(fault).c_str();
 
     EXPECT_TRUE(text.starts_with("[fault] Raised at ")) << text;
     EXPECT_NE(text.find("\n  ParseCode::invalid: bad header\n    path: a.txt\n    at "), std::string::npos) << text;

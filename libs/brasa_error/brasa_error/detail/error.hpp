@@ -1,10 +1,8 @@
 #pragma once
 
-/**
- * @file error.hpp
- * @brief Owns typed failures with an origin, diagnostic context and a cause.
- */
-
+#include <brasa_core/span.hpp>
+#include <brasa_core/string.hpp>
+#include <brasa_core/string_view.hpp>
 #include <brasa_error/detail/domain.hpp>
 #include <brasa_error/detail/domain_info.hpp>
 #include <brasa_error/detail/error_view.hpp>
@@ -15,9 +13,6 @@
 #include <concepts>
 #include <cstdint>
 #include <source_location>
-#include <span>
-#include <string>
-#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -28,40 +23,45 @@ namespace brasa::err {
     namespace detail {
         struct ErrorAccess;
 
-        BRASA_ERROR_API std::string field_text(std::int64_t value);
-        BRASA_ERROR_API std::string field_text(std::uint64_t value);
-        BRASA_ERROR_API std::string field_text(float value);
-        BRASA_ERROR_API std::string field_text(double value);
-        BRASA_ERROR_API std::string field_text(long double value);
+        BRASA_ERROR_API String field_text(std::int64_t value);
+        BRASA_ERROR_API String field_text(std::uint64_t value);
+        BRASA_ERROR_API String field_text(float value);
+        BRASA_ERROR_API String field_text(double value);
+        BRASA_ERROR_API String field_text(long double value);
     }
 
-    /// @brief Converts a field value to text. Specialize it to attach your own types with `Error::with`.
+    /// @brief Converts a value to the text of an error field, for `Error::with()`.
     ///
-    /// Text, `bool` and numbers work out of the box. Including `brasa_error/format.hpp` adds every type with a `std::formatter`.
+    /// It is already defined for `bool`, numbers and types that convert to `StringView`. A `char` is a number here, so `'a'` becomes `97`.
+    /// `brasa_error/format.hpp` adds the types that have a `std::formatter`.
+    ///
+    /// For any other type, specialize it with a static function `text()` that returns a `String`.
+    /// Another return type, such as `std::string`, is not accepted.
     ///
     /// @code
-    /// template<> struct brasa::err::FieldValue<EntityId> {
-    ///     static std::string text(EntityId id) { return std::to_string(id.index()); }
+    /// template<>
+    /// struct brasa::err::FieldValue<EntityId> {
+    ///     static brasa::String text(EntityId id) { return brasa::String(std::to_string(id.index())); }
     /// };
     /// @endcode
     template<typename T>
     struct FieldValue;
 
     template<typename T>
-        requires std::convertible_to<const T&, std::string_view>
+        requires std::convertible_to<const T&, StringView>
     struct FieldValue<T> {
-        static std::string text(const T& value) { return std::string(std::string_view(value)); }
+        static String text(const T& value) { return String(StringView(value)); }
     };
 
     template<>
     struct FieldValue<bool> {
-        static std::string text(bool value) { return value ? "true" : "false"; }
+        static String text(bool value) { return String(value ? "true" : "false"); }
     };
 
     template<typename T>
         requires (std::is_arithmetic_v<T> && !std::same_as<T, bool>)
     struct FieldValue<T> {
-        static std::string text(T value) {
+        static String text(T value) {
             if constexpr (std::is_integral_v<T>) {
                 using Integer = std::conditional_t<std::is_signed_v<T>, std::int64_t, std::uint64_t>;
                 return detail::field_text(static_cast<Integer>(value));
@@ -71,9 +71,10 @@ namespace brasa::err {
         }
     };
 
+    /// @brief Accepts the types that `Error::with()` can convert to text through `FieldValue`.
     template<typename T>
     concept FieldValueType = requires(const T& value) {
-        { FieldValue<T>::text(value) } -> std::convertible_to<std::string>;
+        { FieldValue<T>::text(value) } -> std::same_as<String>;
     };
 
     namespace detail {
@@ -84,12 +85,22 @@ namespace brasa::err {
         struct is_error<Error<Spec>> : std::true_type {};
     }
 
-    /// @brief Owns a failure identified by an error domain, a code and its recorded origin.
+    /// @brief Describes a failure by its error domain, its code and the source location where it was created.
     ///
-    /// Errors are move-only. Messages, fields, a cause and captured stack frames belong to an optional payload.
-    /// Moving to a wider error specification transfers that payload without allocating or changing the failure's identity.
+    /// An error can also have details: a message, fields, another error as its cause, and the stack captured when it was created.
+    /// The details are stored in a separate block of memory, allocated only when the error gets the first one.
     ///
-    /// @tparam Spec An error domain or Group of domains this error may belong to.
+    /// Errors can be moved but not copied. Moving an error transfers its details without allocating.
+    /// The source keeps its domain, code and origin, but is left without details.
+    /// An error can also be moved to an `Error` whose specification allows all of its domains, such as a larger `Group`.
+    ///
+    /// A text passed as a `StringView` is copied. A text passed as a `String&&` is not, because the error takes its memory.
+    ///
+    /// If an allocation fails, the error reports `FailureKind::OutOfMemory` through `brasa::fail()`, which does not return.
+    /// The only exception is the captured stack. Without memory for it, the error is created without the stack.
+    ///
+    /// @tparam Spec The error domain, or the `Group` of domains, that the error can belong to.
+    /// @note Invalidates: changing, moving or destroying the error invalidates the message, fields and stack obtained from it.
     template<typename Spec>
     class Error {
         static_assert(ErrorSpec<Spec>, "Error requires an error domain or Group");
@@ -97,10 +108,11 @@ namespace brasa::err {
     public:
         using error_spec = Spec;
 
-        /// @brief Creates a failure from a code in an allowed error domain.
+        /// @brief Creates an error from a code of a domain allowed by `Spec`.
         ///
-        /// Does not allocate unless origin stack capture is enabled for the library and the domain.
-        /// An explicit origin changes the recorded location, not where the stack is captured.
+        /// @param code The error code. Its type determines the domain.
+        /// @param origin Source location stored in the error, by default the location of the call. It does not change the captured stack.
+        /// @note Cost: allocates only to store the captured stack. `captures_origin_trace()` tells whether the library captures it.
         template<ErrorDomain Domain>
             requires WidensTo<Domain, Spec>
         explicit Error(Domain code, std::source_location origin = std::source_location::current()) noexcept
@@ -115,96 +127,145 @@ namespace brasa::err {
         Error(const Error&) = delete;
         Error& operator=(const Error&) = delete;
 
-        /// @return `domain_id()` of the enum this failure was created from, not of a Group.
+        /// @brief Returns the ID of the domain that the code belongs to, as given by `domain_id()`.
+        ///
+        /// If `Spec` is a `Group`, this is the ID of one of its domains.
         [[nodiscard]] std::uint64_t domain() const noexcept { return detail::record_domain(m_record)->id; }
-        [[nodiscard]] std::string_view domain_name() const noexcept { return detail::record_domain(m_record)->name; }
+        [[nodiscard]] StringView domain_name() const noexcept { return detail::record_domain(m_record)->name; }
         [[nodiscard]] std::uint32_t code() const noexcept { return m_record.data.code; }
-        /// @return An empty view when the code has no reflected or declared name.
-        [[nodiscard]] std::string_view code_name() const noexcept { return detail::record_domain(m_record)->code_name(m_record.data.code); }
+        /// @brief Returns the name of the code, or an empty text if the name is unknown.
+        ///
+        /// Codes above 128 have a name only if `domain_traits` declares it.
+        [[nodiscard]] StringView code_name() const noexcept { return detail::record_domain(m_record)->code_name(m_record.data.code); }
         [[nodiscard]] Origin origin() const noexcept { return {m_record.data.file, m_record.data.function, m_record.data.line}; }
 
-        /// @brief Borrows this error and its full cause chain without exposing its specification.
-        /// @note The view is valid while this error is alive and not moved from.
+        /// @brief Returns a view that reads the error and its causes, and whose type does not depend on `Spec`.
+        ///
+        /// The view is valid while the error is alive and is not moved.
         [[nodiscard]] ErrorView view() const noexcept { return ErrorView(m_record); }
 
-        /// @brief Reports whether a payload exists. Even an empty message creates it.
+        /// @brief Returns whether the error has any details.
+        ///
+        /// An empty message and a captured stack also count.
         [[nodiscard]] bool has_details() const noexcept { return m_record.data.details != nullptr; }
 
-        /// @return An empty view if no message was attached.
-        /// @note Replacing the message invalidates the view.
-        [[nodiscard]] std::string_view message() const noexcept { return detail::message(m_record); }
+        /// @brief Returns the message, or an empty text if there is none.
+        [[nodiscard]] StringView message() const noexcept { return detail::message(m_record); }
 
-        /// @note Fields keep insertion order. Adding a field may invalidate the span.
-        [[nodiscard]] std::span<const ErrorField> fields() const noexcept { return detail::fields(m_record); }
+        /// @brief Returns the fields in the order in which they were added.
+        [[nodiscard]] Span<const ErrorField> fields() const noexcept { return detail::fields(m_record); }
 
-        /// @brief Borrows unresolved stack addresses captured when the failure was created.
-        /// @return An empty span when capture is disabled, unsupported or unsuccessful.
-        [[nodiscard]] std::span<const std::uintptr_t> raw_frames() const noexcept { return detail::raw_frames(m_record); }
+        /// @brief Returns the stack captured when the error was created, as return addresses from newest to oldest.
+        ///
+        /// To find the function and source line of each address, use `stacktrace::resolve_trace()`.
+        ///
+        /// @return An empty span if the capture is disabled, is not supported on the platform or failed.
+        [[nodiscard]] Span<const std::uintptr_t> raw_frames() const noexcept { return detail::raw_frames(m_record); }
 
         [[nodiscard]] bool has_cause() const noexcept { return detail::cause(m_record) != nullptr; }
 
-        /// @return The immediate cause's domain ID, or zero when no cause is attached.
+        /// @brief Returns the domain ID of the immediate cause, or zero if there is no cause.
         [[nodiscard]] std::uint64_t cause_domain() const noexcept {
             const detail::ErrorRecord* inner = detail::cause(m_record);
             return inner ? detail::record_domain(*inner)->id : 0;
         }
 
-        /// @return The immediate cause's code, or zero when no cause is attached.
-        /// @note Use has_cause() to tell a missing cause from a cause with code zero.
+        /// @brief Returns the code of the immediate cause, or zero if there is no cause.
+        ///
+        /// Zero can also be the code of a cause. Use `has_cause()` to check whether there is one.
         [[nodiscard]] std::uint32_t cause_code() const noexcept {
             const detail::ErrorRecord* inner = detail::cause(m_record);
             return inner ? inner->data.code : 0;
         }
 
-        /// @brief Replaces the message. An empty string still creates the payload.
-        Error& set_message(std::string text) & {
+        /// @brief Replaces the message with a copy of `text`.
+        Error& set_message(StringView text) & { return set_message(String(text)); }
+
+        /// @brief Replaces the message with a copy of `text`.
+        ///
+        /// @return The error by value, so that a chain that starts with `err::fail()` does not return a reference to a temporary.
+        [[nodiscard]] Error set_message(StringView text) && { return std::move(*this).set_message(String(text)); }
+
+        /// @brief Replaces the message with `text`, without copying it.
+        ///
+        /// @pre The allocator of `text` outlives the error and any other `Error` that it is moved to.
+        Error& set_message(String&& text) & {
             detail::set_message(m_record, std::move(text));
             return *this;
         }
 
-        /// @brief Replaces the message. An empty string still creates the payload.
-        /// @note Returns the error by value, so a chain on `fail(...)` never leaves a dangling reference.
-        [[nodiscard]] Error set_message(std::string text) && {
+        /// @brief Replaces the message with `text`, without copying it.
+        ///
+        /// @return The error by value, so that a chain that starts with `err::fail()` does not return a reference to a temporary.
+        /// @pre The allocator of `text` outlives the error and any other `Error` that it is moved to.
+        [[nodiscard]] Error set_message(String&& text) && {
             detail::set_message(m_record, std::move(text));
             return std::move(*this);
         }
 
-        /// @brief Appends a field, even when another field already has the same key.
-        Error& add_field(std::string key, std::string value) & {
-            detail::add_field(m_record, std::move(key), std::move(value));
+        /// @brief Adds a field with copies of `key` and `value`.
+        ///
+        /// If another field has the same key, both are kept.
+        Error& add_field(StringView key, StringView value) & { return add_field(key, String(value)); }
+
+        /// @brief Adds a field with copies of `key` and `value`.
+        ///
+        /// If another field has the same key, both are kept.
+        ///
+        /// @return The error by value, so that a chain that starts with `err::fail()` does not return a reference to a temporary.
+        [[nodiscard]] Error add_field(StringView key, StringView value) && { return std::move(*this).add_field(key, String(value)); }
+
+        /// @brief Adds a field with a copy of `key`, without copying `value`.
+        ///
+        /// If another field has the same key, both are kept.
+        ///
+        /// @pre The allocator of `value` outlives the error and any other `Error` that it is moved to.
+        Error& add_field(StringView key, String&& value) & {
+            detail::add_field(m_record, String(key), std::move(value));
             return *this;
         }
 
-        /// @brief Appends a field, even when another field already has the same key.
-        /// @note Returns the error by value, so a chain on `fail(...)` never leaves a dangling reference.
-        [[nodiscard]] Error add_field(std::string key, std::string value) && {
-            detail::add_field(m_record, std::move(key), std::move(value));
+        /// @brief Adds a field with a copy of `key`, without copying `value`.
+        ///
+        /// If another field has the same key, both are kept.
+        ///
+        /// @return The error by value, so that a chain that starts with `err::fail()` does not return a reference to a temporary.
+        /// @pre The allocator of `value` outlives the error and any other `Error` that it is moved to.
+        [[nodiscard]] Error add_field(StringView key, String&& value) && {
+            detail::add_field(m_record, String(key), std::move(value));
             return std::move(*this);
         }
 
-        /// @brief Appends a field whose value is converted to text by `FieldValue`.
+        /// @brief Adds a field with a copy of `key` and with `value` converted to text by `FieldValue`.
+        ///
+        /// If another field has the same key, both are kept.
+        /// A `String` is copied, even if it is passed with `std::move()`. To avoid the copy, use `add_field()`.
+        template<typename Value>
+            requires FieldValueType<std::remove_cvref_t<Value>>
+        Error& with(StringView key, const Value& value) & {
+            return add_field(key, FieldValue<std::remove_cvref_t<Value>>::text(value));
+        }
+
+        /// @brief Adds a field with a copy of `key` and with `value` converted to text by `FieldValue`.
+        ///
+        /// If another field has the same key, both are kept.
+        /// A `String` is copied, even if it is passed with `std::move()`. To avoid the copy, use `add_field()`.
         ///
         /// @code
         /// return err::fail(FileError::ReadFailed).with("path", path).with(ERR_FIELD(offset));
         /// @endcode
+        ///
+        /// @return The error by value, so that a chain that starts with `err::fail()` does not return a reference to a temporary.
         template<typename Value>
             requires FieldValueType<std::remove_cvref_t<Value>>
-        Error& with(std::string key, const Value& value) & {
-            return add_field(std::move(key), FieldValue<std::remove_cvref_t<Value>>::text(value));
-        }
-
-        /// @brief Appends a field whose value is converted to text by `FieldValue`.
-        /// @note Returns the error by value, so a chain on `fail(...)` never leaves a dangling reference.
-        template<typename Value>
-            requires FieldValueType<std::remove_cvref_t<Value>>
-        [[nodiscard]] Error with(std::string key, const Value& value) && {
-            add_field(std::move(key), FieldValue<std::remove_cvref_t<Value>>::text(value));
+        [[nodiscard]] Error with(StringView key, const Value& value) && {
+            add_field(key, FieldValue<std::remove_cvref_t<Value>>::text(value));
             return std::move(*this);
         }
 
-        /// @brief Keeps an earlier failure as this error's cause, replacing any previous cause.
+        /// @brief Stores another error as the cause of this one, replacing the previous cause.
         ///
-        /// The cause may belong to domains outside Spec. This error's own domain, code and origin do not change.
+        /// `cause` can belong to any domain, even one that `Spec` does not allow. It keeps its own details and causes.
         template<typename Other>
             requires ErrorSpec<Other>
         Error& set_cause(Error<Other>&& cause) & {
@@ -212,8 +273,11 @@ namespace brasa::err {
             return *this;
         }
 
-        /// @brief Keeps an earlier failure as this error's cause, replacing any previous cause.
-        /// @note Returns the error by value, so a chain on `fail(...)` never leaves a dangling reference.
+        /// @brief Stores another error as the cause of this one, replacing the previous cause.
+        ///
+        /// `cause` can belong to any domain, even one that `Spec` does not allow. It keeps its own details and causes.
+        ///
+        /// @return The error by value, so that a chain that starts with `err::fail()` does not return a reference to a temporary.
         template<typename Other>
             requires ErrorSpec<Other>
         [[nodiscard]] Error set_cause(Error<Other>&& cause) && {
@@ -230,7 +294,7 @@ namespace brasa::err {
     };
 
     namespace detail {
-        /// @brief Gives the library's type-erased parts, such as faults, the record inside an Error.
+        /// @brief Gives access to the record of an `Error`, for the parts of the library that do not depend on `Spec`, such as faults.
         struct ErrorAccess {
             static ErrorView view(const brasa_error& record) noexcept { return ErrorView(record); }
 
@@ -246,15 +310,20 @@ namespace brasa::err {
         };
     }
 
-    /// @brief Creates an error whose specification is the domain of code.
+    /// @brief Creates an error from a code.
     ///
-    /// Does not allocate unless origin stack capture is enabled for the library and the domain.
-    /// For a message, include `brasa_error/format.hpp` and pass a format string after the code.
+    /// To also add a formatted message, include `brasa_error/format.hpp` and pass a format string and its arguments after the code.
+    ///
+    /// @param code The error code. Its type determines the domain.
+    /// @param origin Source location stored in the error, by default the location of the call. It does not change the captured stack.
+    /// @note Cost: allocates only to store the captured stack. `captures_origin_trace()` tells whether the library captures it.
     template<ErrorDomain Domain>
     [[nodiscard]] Error<Domain> fail(Domain code, std::source_location origin = std::source_location::current()) noexcept {
         return Error<Domain>(code, origin);
     }
 }
 
-/// @brief Field key and value from one expression: `with(ERR_FIELD(desc.size))` is `with("desc.size", desc.size)`.
+/// @brief Gives `Error::with()` a field named after the expression that produces its value.
+///
+/// `with(ERR_FIELD(desc.size))` is the same as `with("desc.size", desc.size)`.
 #define ERR_FIELD(expr) #expr, (expr)

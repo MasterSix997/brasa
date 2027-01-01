@@ -1,5 +1,9 @@
 #include "crash.hpp"
 
+#include <brasa_core/optional.hpp>
+#include <brasa_core/span.hpp>
+#include <brasa_core/string.hpp>
+#include <brasa_core/string_view.hpp>
 #include <brasa_error/crash/detail/platform.hpp>
 #include <brasa_error/crash/run_main.hpp>
 #include <brasa_error/fault/context.hpp>
@@ -8,10 +12,10 @@
 
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <exception>
 #include <mutex>
-#include <string>
 #include <system_error>
 #include <thread>
 
@@ -35,7 +39,7 @@ namespace brasa::err::crash::detail {
 
         class FixedText {
         public:
-            void add(std::string_view text) noexcept {
+            void add(StringView text) noexcept {
                 for (const char c : text) {
                     if (m_size == sizeof(g_text))
                         return;
@@ -54,7 +58,7 @@ namespace brasa::err::crash::detail {
 
                 add("0x");
                 while (count > 0)
-                    add(std::string_view(&digits[--count], 1));
+                    add(StringView(&digits[--count], 1));
             }
 
             void add_number(std::uint64_t value) noexcept {
@@ -66,13 +70,13 @@ namespace brasa::err::crash::detail {
                 } while (value != 0);
 
                 while (count > 0)
-                    add(std::string_view(&digits[--count], 1));
+                    add(StringView(&digits[--count], 1));
             }
 
-            [[nodiscard]] std::string_view view() const noexcept { return std::string_view(g_text, m_size); }
+            [[nodiscard]] StringView view() const noexcept { return StringView(g_text, m_size); }
 
         private:
-            std::size_t m_size = 0;
+            std::uint32_t m_size = 0;
         };
 
         // Only the first crash of the process is handled. Later ones, such as the SIGABRT of an orderly abort, are skipped.
@@ -100,7 +104,7 @@ namespace brasa::err::crash::detail {
         [[noreturn]] void on_terminate() noexcept {
             if (begin_crash()) {
                 const err::Fault* fault = nullptr;
-                std::string note = "std::terminate was called";
+                String note("std::terminate was called");
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
                 if (const std::exception_ptr current = std::current_exception()) {
                     try {
@@ -108,18 +112,18 @@ namespace brasa::err::crash::detail {
                     } catch (const err::detail::FaultSignal& signal) {
                         fault = signal.fault.get();
                     } catch (const std::exception& exception) {
-                        note = "uncaught exception: ";
+                        note.assign("uncaught exception: ");
                         note += exception.what();
                     } catch (...) {
-                        note = "uncaught exception of unknown type";
+                        note.assign("uncaught exception of unknown type");
                     }
                 }
 #endif
-                const std::optional<err::detail::InFlightFault> in_flight = err::detail::fault_in_flight();
+                const Optional<err::detail::InFlightFault> in_flight = err::detail::fault_in_flight();
                 if (fault || in_flight)
-                    note = "a fault crossed a function that cannot throw before reaching its unit";
+                    note.assign("a fault crossed a function that cannot throw before reaching its unit");
 
-                const std::string context = context_path();
+                const String context = context_path();
                 ReportEvent event;
                 event.kind = ReportKind::Abort;
                 event.note = note;
@@ -136,9 +140,9 @@ namespace brasa::err::crash::detail {
                     event.site = Origin::from(in_flight->raised_at);
                 }
 
-                const std::size_t count = event.frames.empty() ? err::detail::capture_frames(g_frames, 1) : 0;
+                const auto count = static_cast<std::uint32_t>(event.frames.empty() ? err::detail::capture_frames(g_frames, 1) : 0);
                 if (count > 0)
-                    event.frames = std::span<const std::uintptr_t>(g_frames, count);
+                    event.frames = Span<const std::uintptr_t>(g_frames, count);
 
                 err::detail::dispatch(event);
 
@@ -163,7 +167,7 @@ namespace brasa::err::crash::detail {
 
     void hard_crash(
         CrashKind kind,
-        std::string_view description,
+        StringView description,
         int signal,
         std::uint32_t exception_code,
         std::uintptr_t instruction
@@ -171,7 +175,7 @@ namespace brasa::err::crash::detail {
         if (!begin_crash())
             return;
 
-        const std::size_t count = instruction != 0 ? 1 : 0;
+        const std::uint32_t count = instruction != 0 ? 1 : 0;
         if (count != 0)
             g_frames[0] = instruction;
 
@@ -190,10 +194,10 @@ namespace brasa::err::crash::detail {
         }
 
 #if defined(_WIN32)
-        const std::optional<err::detail::InFlightFault> in_flight = err::detail::fault_in_flight();
+        const Optional<err::detail::InFlightFault> in_flight = err::detail::fault_in_flight();
 #else
         // A signal on a thread that never used this module must not trigger dynamic TLS allocation.
-        const std::optional<err::detail::InFlightFault> in_flight;
+        const Optional<err::detail::InFlightFault> in_flight;
 #endif
         if (in_flight) {
             text.add("\n  fault in flight: ");
@@ -203,7 +207,7 @@ namespace brasa::err::crash::detail {
             text.add(":");
             text.add_number(in_flight->raised_at.line());
         }
-        for (std::size_t i = 0; i < count; ++i) {
+        for (std::uint32_t i = 0; i < count; ++i) {
             text.add("\n  #");
             text.add_number(i);
             text.add(" ");
@@ -217,7 +221,7 @@ namespace brasa::err::crash::detail {
         report.restricted = true;
         report.signal = signal;
         report.exception_code = exception_code;
-        report.frames = std::span<const std::uintptr_t>(g_frames, count);
+        report.frames = Span<const std::uintptr_t>(g_frames, count);
         report.description = description;
         if (in_flight) {
             report.unwinding_fault = in_flight->kind;

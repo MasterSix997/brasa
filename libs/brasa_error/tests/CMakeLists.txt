@@ -68,7 +68,7 @@ brasa_apply_development(brasa_error_cost_instrumented)
 brasa_add_tests(error
     TARGET brasa_error_success_cost_tests
     LIBRARIES brasa_error_cost_instrumented
-    SOURCES success_cost_tests.cpp
+    SOURCES success_cost_tests.cpp counted_default_allocator.cpp
 )
 
 if(UNIX AND NOT APPLE AND BRASA_FEATURE_ERROR_CRASH)

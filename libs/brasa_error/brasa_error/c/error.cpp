@@ -1,5 +1,8 @@
 #include "error.h"
 
+#include <brasa_core/span.hpp>
+#include <brasa_core/string.hpp>
+#include <brasa_core/string_view.hpp>
 #include <brasa_error/c/bridge.hpp>
 
 #if defined(BRASA_ERROR_FAULT)
@@ -7,6 +10,7 @@
 #endif
 
 #include <algorithm>
+#include <bit>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
@@ -41,13 +45,12 @@ static_assert(static_cast<unsigned>(brasa::err::AssertCode::Unreachable) == BRAS
 #endif
 
 namespace {
-    brasa_str str(std::string_view value) noexcept {
-        return {value.data(), value.size()};
+    brasa_string_view_t to_c(brasa::StringView text) noexcept {
+        return std::bit_cast<brasa_string_view_t>(text);
     }
 }
 
 extern "C" {
-uint32_t brasa_error_c_abi_version(void) noexcept { return BRASA_ERROR_C_ABI_VERSION; }
 
 bool brasa_error_failed(const brasa_error* error) noexcept {
     return error->data.domain != nullptr;
@@ -57,20 +60,20 @@ uint64_t brasa_error_domain(const brasa_error* error) noexcept {
     return brasa_error_failed(error) ? brasa::err::detail::record_domain(*error)->id : 0;
 }
 
-brasa_str brasa_error_domain_name(const brasa_error* error) noexcept {
-    return brasa_error_failed(error) ? str(brasa::err::detail::record_domain(*error)->name) : brasa_str{};
+brasa_string_view_t brasa_error_domain_name(const brasa_error* error) noexcept {
+    return brasa_error_failed(error) ? to_c(brasa::err::detail::record_domain(*error)->name) : brasa_string_view_t{};
 }
 
 uint32_t brasa_error_code(const brasa_error* error) noexcept {
     return brasa_error_failed(error) ? error->data.code : 0;
 }
 
-brasa_str brasa_error_code_name(const brasa_error* error) noexcept {
-    return brasa_error_failed(error) ? str(brasa::err::detail::record_domain(*error)->code_name(error->data.code)) : brasa_str{};
+brasa_string_view_t brasa_error_code_name(const brasa_error* error) noexcept {
+    return brasa_error_failed(error) ? to_c(brasa::err::detail::record_domain(*error)->code_name(error->data.code)) : brasa_string_view_t{};
 }
 
-brasa_str brasa_error_message(const brasa_error* error) noexcept {
-    return brasa_error_failed(error) ? str(brasa::err::detail::message(*error)) : brasa_str{};
+brasa_string_view_t brasa_error_message(const brasa_error* error) noexcept {
+    return brasa_error_failed(error) ? to_c(brasa::err::detail::message(*error)) : brasa_string_view_t{};
 }
 
 brasa_error_origin brasa_error_origin_of(const brasa_error* error) noexcept {
@@ -97,12 +100,12 @@ brasa_error_field brasa_error_field_at(const brasa_error* error, size_t index) n
         std::abort();
 #endif
 
-    const auto& field = fields[index];
-    return {str(field.key), str(field.value)};
+    const auto& field = fields[static_cast<std::uint32_t>(index)];
+    return {to_c(field.key), to_c(field.value)};
 }
 
 const uintptr_t* brasa_error_frames(const brasa_error* error, size_t* count) noexcept {
-    const auto frames = brasa_error_failed(error) ? brasa::err::detail::raw_frames(*error) : std::span<const std::uintptr_t>{};
+    const auto frames = brasa_error_failed(error) ? brasa::err::detail::raw_frames(*error) : brasa::Span<const std::uintptr_t>{};
     *count = frames.size();
     return frames.empty() ? nullptr : frames.data();
 }
@@ -115,11 +118,11 @@ const brasa_error* brasa_error_cause(const brasa_error* error) noexcept {
 }
 
 size_t brasa_error_describe(const brasa_error* error, char* buffer, size_t size) noexcept {
-    const std::string text = brasa_error_failed(error) ? brasa::err::describe(brasa::err::c::view(*error)) : std::string{};
+    const brasa::String text = brasa_error_failed(error) ? brasa::err::describe(brasa::err::c::view(*error)) : brasa::String{};
     if (size != 0) {
-        const size_t count = std::min(text.size(), size - 1);
+        const size_t count = std::min<size_t>(text.size(), size - 1);
         // SAFETY: count fits both text and the buffer capacity promised by the caller.
-        std::memcpy(buffer, text.data(), count);
+        std::memcpy(buffer, text.c_str(), count);
         buffer[count] = '\0';
     }
     return text.size();

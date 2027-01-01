@@ -142,7 +142,7 @@ TEST(Crash, Install_IsReversible) {
 TEST(Crash, RunMain_ReturnsBodyResultUnderMainContext) {
     std::string path;
 
-    EXPECT_EQ(err::run_main([&] { path = err::context_path(); return 7; }), 7);
+    EXPECT_EQ(err::run_main([&] { path = err::context_path().c_str(); return 7; }), 7);
     EXPECT_EQ(err::run_main([] {}), 0);
     EXPECT_EQ(path, "main");
 }

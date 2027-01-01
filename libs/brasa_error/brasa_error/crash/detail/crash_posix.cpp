@@ -1,4 +1,5 @@
 #include "platform.hpp"
+#include <brasa_core/string_view.hpp>
 #include <brasa_error/fault/detail/transport.hpp>
 
 #include <cerrno>
@@ -19,7 +20,7 @@ namespace brasa::err::crash::detail {
         stack_t g_previous_stack;
         alignas(16) char g_alternate_stack[64 * 1024];
 
-        std::string_view signal_description(int signal) noexcept {
+        StringView signal_description(int signal) noexcept {
             switch (signal) {
             case SIGSEGV: return "segmentation fault";
             case SIGBUS: return "bus error";
@@ -167,7 +168,7 @@ namespace brasa::err::crash::detail {
         return {};
     }
 
-    void write_raw(std::string_view text) noexcept {
+    void write_raw(StringView text) noexcept {
         err::detail::write_restricted(text);
     }
 }

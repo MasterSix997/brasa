@@ -1,5 +1,7 @@
 #include "context.hpp"
 
+#include <brasa_core/string.hpp>
+#include <brasa_core/string_view.hpp>
 #include <brasa_error/fault/detail/transport.hpp>
 
 #include <cstdlib>
@@ -8,7 +10,7 @@ namespace brasa::err::detail {
     namespace {
         thread_local ContextFrame* t_top = nullptr;
 
-        void append_path(std::string& out, const ContextFrame* frame) {
+        void append_path(String& out, const ContextFrame* frame) {
             if (!frame)
                 return;
 
@@ -16,7 +18,7 @@ namespace brasa::err::detail {
             if (!out.empty())
                 out += " > ";
 
-            out += frame->name.empty() ? std::string_view("<unnamed>") : frame->name;
+            out += frame->name.empty() ? StringView("<unnamed>") : frame->name;
         }
     }
 
@@ -44,8 +46,8 @@ namespace brasa::err::detail {
 }
 
 namespace brasa::err {
-    std::string context_path() {
-        std::string out;
+    String context_path() {
+        String out;
         detail::append_path(out, detail::top_frame());
         return out;
     }

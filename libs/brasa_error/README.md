@@ -80,7 +80,7 @@ auto settings = read_file("settings.cfg");
 if (settings)
     std::cout << settings.value(); // value() is the std::string
 else
-    std::cerr << "could not read: " << settings.error().code_name() << '\n'; // prints "OpenFailed"
+    std::cerr << std::format("could not read: {}\n", settings.error().code_name()); // prints "OpenFailed"
 ```
 
 - A `Result` is always exactly one of the two. Testing it (`if (settings)` or `has_value()`) says which.
@@ -302,9 +302,9 @@ struct SpawnPoint {
 
 // Define a specialization to format SpawnPoint when used as a field value.
 template<> struct brasa::err::FieldValue<SpawnPoint> {
-    static std::string text(SpawnPoint point) {
-        return "{x: " + std::to_string(point.x) + ", y: " + std::to_string(point.y) + "}";
-     }
+    static brasa::String text(SpawnPoint point) {
+        return brasa::format_text("{{x: {}, y: {}}}", point.x, point.y);
+    }
 };
 
 // In load_level: the field shows as "spawn: {x: 12, y: 40}".
@@ -315,13 +315,13 @@ return err::fail(LevelError::TooManyEnemies).with("spawn", SpawnPoint{12, 40});
 
 ```cpp
 template<> struct brasa::err::domain_traits<FileError> {
-    static constexpr std::string_view name = "File"; // printed as "File::OpenFailed"
-    static constexpr std::string_view stable_key = "my_game.file_error"; // the domain ID survives renaming the enum
+    static constexpr brasa::StringView name = "File"; // printed as "File::OpenFailed"
+    static constexpr brasa::StringView stable_key = "my_game.file_error"; // the domain ID survives renaming the enum
     static constexpr bool capture_origin_trace = false; // misses are frequent: skip stack capture in debug builds
 };
 ```
 
-Code names are reflected for values up to 128. A larger code needs a `static std::string_view code_name(FileError code)` member, or prints as `File::#200`.
+Code names are reflected for values up to 128. A larger code needs a `static brasa::StringView code_name(FileError code)` member, or prints as `File::#200`.
 
 ## 2. Faults
 
@@ -504,7 +504,7 @@ public:
     // Called on the thread that reported. No library lock is held, so this may block or lock.
     void write(const err::ReportEvent& event) noexcept override {
         try {
-            std::string line = err::describe(event);
+            brasa::String line = err::describe(event);
             const std::lock_guard lock(m_mutex);
             m_lines.push_back(std::move(line));
         } catch (...) {
@@ -514,7 +514,7 @@ public:
 
 private:
     std::mutex m_mutex;
-    std::vector<std::string> m_lines;
+    std::vector<brasa::String> m_lines;
 };
 
 // Registered for as long as this object lives.
@@ -646,7 +646,7 @@ if (brasa_error_failed(&error)) {
 
 `brasa_error_describe` writes a null-terminated description and returns its full length, excluding the terminator. Pass `NULL, 0` to find the required length before allocating a buffer.
 
-`brasa_str` holds a pointer and a length. The bytes may include nulls and need no terminator.
+`brasa_string_view_t` holds a pointer and a length. The bytes may include nulls and need no terminator.
 
 - `brasa_error_reset` frees the payload and zeroes the error.
 - `brasa_error_take` transfers ownership and zeroes the source.
@@ -692,7 +692,7 @@ static_assert(static_cast<unsigned>(FileError::OpenFailed) == GAME_FILE_ERROR_OP
 
 These names stand for the constants in your application's C header. C receives the error's concrete domain, even when the C++ result uses a `Group`.
 
-Compare `brasa_error_c_abi_version()` with `BRASA_ERROR_C_ABI_VERSION` at startup. Modules that exchange errors must use the same shared library instance.
+Modules that exchange errors must use the same shared library instance.
 
 Reset errors before unloading any module that defines their payload, domain or source-location strings.
 

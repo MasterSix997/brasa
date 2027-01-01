@@ -1,11 +1,13 @@
+#include <brasa_core/span.hpp>
+#include <brasa_core/string.hpp>
+#include <brasa_core/vector.hpp>
 #include <brasa_stacktrace/resolver.hpp>
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
-#include <string>
 #include <utility>
-#include <vector>
 
 #ifdef BRASA_CPPTRACE_ENABLED
 #include <cpptrace/cpptrace.hpp>
@@ -13,13 +15,13 @@
 
 namespace brasa::stacktrace {
     namespace {
-        std::string address_text(std::uintptr_t address) {
+        String address_text(std::uintptr_t address) {
             char text[2 + 2 * sizeof(std::uintptr_t) + 1];
             std::snprintf(text, sizeof(text), "0x%llx", static_cast<unsigned long long>(address));
-            return text;
+            return String(text);
         }
 
-        StackTrace address_only_trace(std::span<const std::uintptr_t> addresses) {
+        StackTrace address_only_trace(Span<const std::uintptr_t> addresses) {
             StackTrace trace;
             for (const std::uintptr_t address: addresses) {
                 StackFrame frame;
@@ -57,8 +59,8 @@ namespace brasa::stacktrace {
 
             // cpptrace returns no frames if the lookup fails. Keep the addresses, which an external tool can still resolve.
             if (resolved.frames.empty()) {
-                std::vector<std::uintptr_t> addresses;
-                addresses.reserve(calls.frames.size());
+                Vector<std::uintptr_t> addresses;
+                addresses.reserve(static_cast<std::uint32_t>(calls.frames.size()));
                 for (const auto call: calls.frames)
                     addresses.push_back(return_address(call));
 
@@ -66,21 +68,21 @@ namespace brasa::stacktrace {
             }
 
             StackTrace trace;
-            trace.frames.reserve(resolved.frames.size());
+            trace.frames.reserve(static_cast<std::uint32_t>(resolved.frames.size()));
             for (const auto& source: resolved.frames) {
                 StackFrame frame;
                 frame.instruction_address = address_text(return_address(source.raw_address));
                 if (has_module_as_file(source))
-                    frame.module_name = source.filename;
+                    frame.module_name = String(source.filename);
                 else
-                    frame.file_path = source.filename;
+                    frame.file_path.assign(source.filename);
 
                 frame.line = source.line.value_or(0);
                 if (source.column.has_value())
                     frame.column = source.column.value();
 
                 if (!source.symbol.empty())
-                    frame.function_name = source.symbol;
+                    frame.function_name = String(source.symbol);
 
                 trace.add_frame(std::move(frame));
             }
@@ -89,10 +91,10 @@ namespace brasa::stacktrace {
             // Going from last to first copies the address of that function through several levels of inlining.
             // It can also lose the inline mark, which leaves only the missing address, unless the caller asked for address zero.
             const bool zero_requested = std::ranges::find(calls.frames, cpptrace::frame_ptr{0}) != calls.frames.end();
-            for (std::size_t index = trace.frames.size() - 1; index > 0; --index) {
+            for (std::uint32_t index = trace.frames.size() - 1; index > 0; --index) {
                 const auto& source = resolved.frames[index - 1];
                 if (source.is_inline || (source.raw_address == 0 && !zero_requested))
-                    trace.frames[index - 1].instruction_address = trace.frames[index].instruction_address;
+                    trace.frames[index - 1].instruction_address = trace.frames[index].instruction_address.copy();
             }
 
             return trace;
@@ -109,7 +111,7 @@ namespace brasa::stacktrace {
 #endif
     }
 
-    StackTrace resolve_trace(std::span<const std::uintptr_t> addresses) {
+    StackTrace resolve_trace(Span<const std::uintptr_t> addresses) {
 #ifdef BRASA_CPPTRACE_ENABLED
         cpptrace::raw_trace calls;
         calls.frames.reserve(addresses.size());

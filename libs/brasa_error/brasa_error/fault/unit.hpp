@@ -8,6 +8,8 @@
  * Recovering, such as restarting a renderer or disabling a script, is up to the supervisor that opened the unit and reads its outcome.
  */
 
+#include <brasa_core/optional.hpp>
+#include <brasa_core/string_view.hpp>
 #include <brasa_error/export.h>
 #include <brasa_error/fault/context.hpp>
 #include <brasa_error/fault/fault.hpp>
@@ -18,15 +20,13 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
-#include <optional>
-#include <string_view>
 #include <type_traits>
 #include <utility>
 
 namespace brasa::err {
     struct UnitOptions {
         /// @brief Shown in context paths and reports. Must outlive the unit.
-        std::string_view name;
+        StringView name;
         /// @brief The largest scope the unit contains. A Process fault is never contained, whatever this says.
         ContainmentScope contains = ContainmentScope::Unit;
         /// @brief Decides faults and reports inside the unit, unless a deeper unit has its own. Must outlive the unit.
@@ -53,7 +53,7 @@ namespace brasa::err {
         [[nodiscard]] const Fault* fault() const noexcept { return m_fault ? &*m_fault : nullptr; }
 
     private:
-        std::optional<Fault> m_fault;
+        Optional<Fault> m_fault;
         std::uint32_t m_contamination;
     };
 
@@ -102,7 +102,7 @@ namespace brasa::err {
             return Status<FaultKind>();
         } else {
             using Value = std::remove_cvref_t<R>;
-            std::optional<Value> value;
+            Optional<Value> value;
             UnitOutcome outcome = execution_unit(options, [&] { value.emplace(std::invoke(body)); });
             if (Fault* fault = outcome.fault())
                 return Result<Value, FaultKind>(std::move(*fault).into_error());

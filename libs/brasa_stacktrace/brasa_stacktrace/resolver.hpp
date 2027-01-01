@@ -1,7 +1,7 @@
 #pragma once
+#include <brasa_core/span.hpp>
 #include <brasa_stacktrace/stack_trace.hpp>
 #include <cstdint>
-#include <span>
 
 namespace brasa::stacktrace {
     /// @brief Captures the native stack of the calling thread and looks up the function and source line of each frame.
@@ -27,5 +27,5 @@ namespace brasa::stacktrace {
     /// @return One frame per address with only `instruction_address`, if the lookup fails or the library was built without it.
     /// @pre The modules that contain the addresses are still loaded. Otherwise, the function and the source line can be missing or wrong.
     /// @note Cost: searches the debug information for every address.
-    [[nodiscard]] StackTrace resolve_trace(std::span<const std::uintptr_t> addresses);
+    [[nodiscard]] StackTrace resolve_trace(Span<const std::uintptr_t> addresses);
 }

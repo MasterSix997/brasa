@@ -1,11 +1,17 @@
 #include "console_sink.hpp"
+#include <brasa_core/span.hpp>
+#include <brasa_core/std_format.hpp>
+#include <brasa_core/string.hpp>
+#include <brasa_core/string_view.hpp>
+#include <brasa_core/vector.hpp>
 #include <brasa_log/ansi/ansi_detector.hpp>
 #include <brasa_log/sinks/stack_trace_format.hpp>
 
 #include <chrono>
+#include <cstdint>
 #include <ctime>
 #include <iostream>
-#include <vector>
+#include <utility>
 
 namespace brasa::log {
     namespace {
@@ -19,7 +25,7 @@ namespace brasa::log {
             return "UNKNOWN";
         }
 
-        std::string format_timestamp(const std::chrono::system_clock::time_point& time) {
+        String format_timestamp(const std::chrono::system_clock::time_point& time) {
             using namespace std::chrono;
             const auto s = floor<seconds>(time);
             const auto ms = duration_cast<milliseconds>(time - s).count();
@@ -30,16 +36,16 @@ namespace brasa::log {
 #else
             tm = *std::localtime(&tt);
 #endif
-            return std::format("{:02}:{:02}:{:02}.{:03}", tm.tm_hour, tm.tm_min, tm.tm_sec, ms);
+            return format_text("{:02}:{:02}:{:02}.{:03}", tm.tm_hour, tm.tm_min, tm.tm_sec, ms);
         }
 
-        std::string colored_symbol(std::string_view symbol, std::string_view color, std::string_view reset) {
-            if (color.empty()) return std::string(symbol);
-            return std::format("{}{}{}", color, symbol, reset);
+        String colored_symbol(StringView symbol, StringView color, StringView reset) {
+            if (color.empty()) return String(symbol);
+            return format_text("{}{}{}", color, symbol, reset);
         }
 
-        void remove_ansi_symbols(std::string& target) {
-            std::string result;
+        void remove_ansi_symbols(String& target) {
+            String result;
             bool in_escape = false;
             for (const char ch : target) {
                 if (ch == '\x1b') {
@@ -54,29 +60,29 @@ namespace brasa::log {
                 }
                 result += ch;
             }
-            target = result;
+            target = std::move(result);
         }
 
-        std::string format_message_lines(std::string_view msg, std::string_view color, std::string_view reset) {
-            std::string result;
-            size_t pos = 0;
+        String format_message_lines(StringView msg, StringView color, StringView reset) {
+            String result;
+            std::uint32_t pos = 0;
             bool first = true;
 
             while (pos <= msg.size()) {
                 const auto nl   = msg.find('\n', pos);
-                const auto end  = nl == std::string_view::npos ? msg.size() : nl;
+                const auto end  = nl == npos ? msg.size() : nl;
                 auto line = msg.substr(pos, end - pos);
 
                 if (first) {
-                    result = std::string(line);
+                    result.assign(line);
                     first = false;
                 } else if (color.empty()) {
-                    result += std::format("\n│ {}", line);
+                    result += format_text("\n│ {}", line);
                 } else {
-                    result += std::format("\n{}│{} {}", color, reset, line);
+                    result += format_text("\n{}│{} {}", color, reset, line);
                 }
 
-                if (nl == std::string_view::npos)
+                if (nl == npos)
                     break;
 
                 pos = nl + 1;
@@ -87,7 +93,7 @@ namespace brasa::log {
 #ifdef _WIN32
         /// @brief Write to windows console directly, converting UTF-8 to UTF-16.
         /// @note Because windows write UTF-8 bytes directly to console, characters like `└` `─` becomes `Ôöö` `ÔöÇ`
-        bool write_windows_console(std::ostream& stream, std::string_view utf8) {
+        bool write_windows_console(std::ostream& stream, StringView utf8) {
             HANDLE handle = nullptr;
 
             if (&stream == &std::cout)
@@ -135,7 +141,7 @@ namespace brasa::log {
         }
 #endif
 
-        void write_message(std::ostream& stream, std::string_view utf8) {
+        void write_message(std::ostream& stream, StringView utf8) {
 #ifdef _WIN32
             if (write_windows_console(stream, utf8))
                 return;
@@ -160,12 +166,12 @@ namespace brasa::log {
         if (log.level < min_level)
             return;
 
-        constexpr std::string_view red    = "\x1b[31m";
-        constexpr std::string_view green  = "\x1b[32m";
-        constexpr std::string_view yellow = "\x1b[33m";
-        constexpr std::string_view reset  = "\x1b[0m";
+        constexpr StringView red    = "\x1b[31m";
+        constexpr StringView green  = "\x1b[32m";
+        constexpr StringView yellow = "\x1b[33m";
+        constexpr StringView reset  = "\x1b[0m";
 
-        std::string_view color;
+        StringView color;
         std::ostream* stream = m_out_stream;
 
         switch (log.level) {
@@ -191,36 +197,36 @@ namespace brasa::log {
             && log.trace.has_value()
             && !log.trace->empty();
 
-        std::string primary;
-        size_t trace_start = 0;
+        String primary;
+        std::uint32_t trace_start = 0;
 
         if (use_trace_top && !log.trace->frames.empty()) {
             primary = format_frame(log.trace->frames[0]);
             trace_start = 1;
         } else if (!log.cpp_call_location.has_value()) {
-            primary = "";
+            primary.clear();
         } else {
             const auto& cpp_location = log.cpp_call_location.value();
-            primary = std::format("{}:{}:{}",
+            primary = format_text("{}:{}:{}",
                 cpp_location.file_name(),
                 cpp_location.line(),
                 cpp_location.column()
             );
 
-            std::string_view func_name = cpp_location.function_name();
-            if (func_name.find("void __cdecl ") == std::string_view::npos
-                || func_name.find("::") != std::string_view::npos
+            StringView func_name = cpp_location.function_name();
+            if (func_name.find("void __cdecl ") == npos
+                || func_name.find("::") != npos
             ) {
-                primary += std::format(" in {}", func_name);
+                primary += format_text(" in {}", func_name);
             }
         }
 
-        std::string location_tree;
+        String location_tree;
 
         if (log.trace.has_value() && log.level >= LogLevel::Warning) {
-            std::vector<std::string> entries;
+            Vector<String> entries;
             FormatOptions opts{ .trim_noise = true };
-            for (size_t i = trace_start; i < log.trace->frames.size(); ++i) {
+            for (std::uint32_t i = trace_start; i < log.trace->frames.size(); ++i) {
                 if (opts.trim_noise && is_noise_frame(log.trace->frames[i]))
                     continue;
 
@@ -228,21 +234,21 @@ namespace brasa::log {
             }
 
             if (!primary.empty())
-                location_tree = std::format("\n{} {}", colored_symbol("└─", color, reset), primary);
+                location_tree = format_text("\n{} {}", colored_symbol("└─", color, reset), primary);
 
-            for (size_t i = 0; i < entries.size(); ++i) {
+            for (std::uint32_t i = 0; i < entries.size(); ++i) {
                 bool is_last = (i == entries.size() - 1);
-                location_tree += std::format("\n{} {}", is_last ? "└─" : "├─", entries[i]);
+                location_tree += format_text("\n{} {}", is_last ? "└─" : "├─", entries[i]);
             }
         } else if (!primary.empty()) {
-            location_tree = std::format("\n{} {}", colored_symbol("└─", color, reset), primary);
+            location_tree = format_text("\n{} {}", colored_symbol("└─", color, reset), primary);
         }
 
         auto category_text = log.category != UndefinedCategory
-            ? std::format("[{}]", log.category.name)
-            : "";
+            ? format_text("[{}]", log.category.name)
+            : String();
 
-        auto message = std::format("{}[{}][{}]{}{} - {}{}\n",
+        auto message = format_text("{}[{}][{}]{}{} - {}{}\n",
             color,
             format_timestamp(log.timestamp),
             level_to_string(log.level),

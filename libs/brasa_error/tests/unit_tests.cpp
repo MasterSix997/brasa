@@ -147,7 +147,7 @@ TEST(Unit, Body_SeesUnitInContextPath) {
 
     [[maybe_unused]] const auto outcome = err::execution_unit({.name = "Script:player.lua"}, [&] {
         err::ContextScope scope("Update");
-        path = err::context_path();
+        path = err::context_path().c_str();
     });
 
     EXPECT_EQ(path, "Script:player.lua > Update");

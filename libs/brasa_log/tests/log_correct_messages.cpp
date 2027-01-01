@@ -4,6 +4,8 @@
 #include <brasa_log/sinks/stack_trace_format.hpp>
 
 #include <memory>
+#include <utility>
+#include <vector>
 
 using namespace brasa;
 
@@ -13,9 +15,16 @@ namespace {
         std::vector<log::LogRecord> logs;
 
         void write(const log::LogRecord& log) override {
-            logs.push_back(log);
+            logs.push_back(log.copy());
         }
     };
+
+    template<typename... Frames>
+    stacktrace::StackTrace trace_of(Frames... frames) {
+        stacktrace::StackTrace trace;
+        (trace.add_frame(std::move(frames)), ...);
+        return trace;
+    }
 
     LOG_CATEGORY(Core);
     LOG_CATEGORY(Physics);
@@ -60,7 +69,7 @@ TEST(ConsoleLogSink, DifferentLevels_GoToCorrectlyStream) {
 
     auto assert_stream = [&console_sink](log::LogLevel level, std::ostringstream& expected, std::ostringstream& other) {
         log::LogRecord log_record {
-            .message = "Message",
+            .message = String("Message"),
             .level = level,
         };
         console_sink.write(log_record);
@@ -86,7 +95,7 @@ TEST(ConsoleLogSink, SimpleLog_CorrectlyFormattedLog) {
     console_sink.ansi_behavior = log::ConsoleLogSink::AnsiBehavior::ForceNotUse;
 
     log::LogRecord log_record {
-        .message = "Log Message",
+        .message = String("Log Message"),
         .level = log::LogLevel::Info,
     };
     console_sink.write(log_record);
@@ -103,7 +112,7 @@ TEST(ConsoleLogSink, LogWithCategory_CorrectlyFormattedLog) {
     console_sink.ansi_behavior = log::ConsoleLogSink::AnsiBehavior::ForceNotUse;
 
     log::LogRecord log_record {
-        .message = "Log Message",
+        .message = String("Log Message"),
         .level = log::LogLevel::Info,
         .category = Core
     };
@@ -121,18 +130,16 @@ TEST(ConsoleLogSink, LogWithCppLocation_CorrectlyFormattedLog) {
     console_sink.ansi_behavior = log::ConsoleLogSink::AnsiBehavior::ForceNotUse;
 
     log::LogRecord log_record {
-        .message = "Log Message",
+        .message = String("Log Message"),
         .level = log::LogLevel::Info,
-        .trace = stacktrace::StackTrace {
-            {
-                stacktrace::StackFrame {
-                    .file_path = "Test/Directory/file.cpp",
-                    .line = 10,
-                    .column = 20,
-                    .function_name = "TestFunction()",
-                }
+        .trace = trace_of(
+            stacktrace::StackFrame {
+                .file_path = String("Test/Directory/file.cpp"),
+                .line = 10,
+                .column = 20,
+                .function_name = String("TestFunction()"),
             }
-        },
+        ),
         .desc = {
             .primary_location = log::LogDesc::PrimaryLocation::TraceTop
         },
@@ -152,30 +159,28 @@ TEST(ConsoleLogSink, LogWithStackTrace_CorrectlyFormattedLog) {
     console_sink.ansi_behavior = log::ConsoleLogSink::AnsiBehavior::ForceNotUse;
 
     log::LogRecord log_record {
-        .message = "Log Message",
+        .message = String("Log Message"),
         .level = log::LogLevel::Error,
-        .trace = stacktrace::StackTrace {
-            {
-                stacktrace::StackFrame {
-                    .file_path = "Test/Directory/file.cpp",
-                    .line = 10,
-                    .column = 20,
-                    .function_name = "TestFunction()",
-                },
-                stacktrace::StackFrame {
-                    .file_path = "Test/Directory/SubDirectory/file.cpp",
-                    .line = 100,
-                    .column = 10,
-                    .function_name = "CalledFunction()",
-                },
-                stacktrace::StackFrame {
-                    .file_path = "Test/Directory/SubDirectory/file.cpp",
-                    .line = 115,
-                    .column = 10,
-                    .function_name = "CalledTwo(int)",
-                }
+        .trace = trace_of(
+            stacktrace::StackFrame {
+                .file_path = String("Test/Directory/file.cpp"),
+                .line = 10,
+                .column = 20,
+                .function_name = String("TestFunction()"),
+            },
+            stacktrace::StackFrame {
+                .file_path = String("Test/Directory/SubDirectory/file.cpp"),
+                .line = 100,
+                .column = 10,
+                .function_name = String("CalledFunction()"),
+            },
+            stacktrace::StackFrame {
+                .file_path = String("Test/Directory/SubDirectory/file.cpp"),
+                .line = 115,
+                .column = 10,
+                .function_name = String("CalledTwo(int)"),
             }
-        },
+        ),
         .desc = {
             .primary_location = log::LogDesc::PrimaryLocation::TraceTop
         },
@@ -191,10 +196,10 @@ TEST(ConsoleLogSink, LogWithStackTrace_CorrectlyFormattedLog) {
 }
 
 TEST(StackTraceFormat, FrameWithoutSourceFile_ShowsWhatIsKnown) {
-    EXPECT_EQ(log::format_frame({.function_name = "Function()"}), "Function()");
-    EXPECT_EQ(log::format_frame({.function_name = "Function()", .instruction_address = "0x10"}), "0x10 in Function()");
+    EXPECT_EQ(log::format_frame({.function_name = String("Function()")}), "Function()");
+    EXPECT_EQ(log::format_frame({.function_name = String("Function()"), .instruction_address = String("0x10")}), "0x10 in Function()");
     EXPECT_EQ(
-        log::format_frame({.function_name = "Function()", .module_name = "game.dll", .instruction_address = "0x10"}),
+        log::format_frame({.function_name = String("Function()"), .module_name = String("game.dll"), .instruction_address = String("0x10")}),
         "game.dll in Function()"
     );
     EXPECT_EQ(log::format_frame({}), "<unknown>");
@@ -210,7 +215,7 @@ TEST(Logger, CallLogger_PassAllLogRecordsCorrectly) {
     logger.log({}, log::LogLevel::Warning, Core, "Warning Test {}", "FORMATED");
     logger.log(
         {},
-        stacktrace::StackTrace {{stacktrace::StackFrame {.line = 555, .function_name = "testing"}}},
+        trace_of(stacktrace::StackFrame {.line = 555, .function_name = String("testing")}),
         log::LogDesc { .primary_location = log::LogDesc::PrimaryLocation::CppCall },
         log::LogLevel::Error,
         Physics,
@@ -265,13 +270,13 @@ TEST(Logger, CallLoggerWhenSuppressed_NotPassAnyLog) {
     ASSERT_EQ(sink->logs.size(), 2);
 
     {
-        auto log1 = sink->logs[0];
+        const auto& log1 = sink->logs[0];
         EXPECT_EQ(log1.level, log::LogLevel::Info);
         EXPECT_EQ(log1.message, "Before");
     }
 
     {
-        auto log2 = sink->logs[1];
+        const auto& log2 = sink->logs[1];
         EXPECT_EQ(log2.level, log::LogLevel::Info);
         EXPECT_EQ(log2.message, "After");
     }

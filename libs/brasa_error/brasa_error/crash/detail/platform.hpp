@@ -1,9 +1,9 @@
 #pragma once
 
+#include <brasa_core/string_view.hpp>
 #include <brasa_error/crash/crash.hpp>
 
 #include <cstdint>
-#include <string_view>
 #include <system_error>
 
 namespace brasa::err::crash::detail {
@@ -18,12 +18,12 @@ namespace brasa::err::crash::detail {
     void set_terminate_handler_on_this_thread() noexcept;
 
     /// @brief Writes to stderr with a direct OS call, usable from a signal handler.
-    void write_raw(std::string_view text) noexcept;
+    void write_raw(StringView text) noexcept;
 
     /// @brief Entry point of every platform handler. Writes the crash and calls the callback, unless a crash already did.
     void hard_crash(
         CrashKind kind,
-        std::string_view description,
+        StringView description,
         int signal,
         std::uint32_t exception_code,
         std::uintptr_t instruction = 0

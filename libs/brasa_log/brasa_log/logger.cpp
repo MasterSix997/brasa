@@ -1,4 +1,6 @@
 #include "logger.hpp"
+#include <brasa_core/optional.hpp>
+#include <brasa_core/string.hpp>
 #include <brasa_log/sinks/console_sink.hpp>
 
 #include <memory>
@@ -20,11 +22,11 @@ namespace brasa::log {
     }
 
     void Logger::log_internal(
-        std::optional<std::source_location> loc,
+        Optional<std::source_location> loc,
         LogLevel level,
         LogCategory category,
-        std::string message,
-        std::optional<stacktrace::StackTrace> trace,
+        String message,
+        Optional<stacktrace::StackTrace> trace,
         LogDesc desc
     ) const {
         if (m_suppress_logging)

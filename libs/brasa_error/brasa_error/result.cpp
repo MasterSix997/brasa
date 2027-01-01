@@ -1,12 +1,14 @@
 #include "result.hpp"
 
+#include <brasa_core/string.hpp>
+#include <brasa_core/string_view.hpp>
+
 #include <cstdio>
 #include <cstdlib>
-#include <string>
 
 namespace brasa::err::detail {
-    void add_expect_note(ErrorRecord& error, std::string_view note) {
-        add_field(error, "expect", std::string(note));
+    void add_expect_note(ErrorRecord& error, StringView note) {
+        add_field(error, String("expect"), String(note));
     }
 
     void bad_result_access() noexcept {

@@ -179,7 +179,7 @@ TEST(Report, Describe_ListsContextResolutionAndStack) {
     const std::uintptr_t frames[] = {0x1234};
     event.frames = frames;
 
-    const std::string text = err::describe(event);
+    const std::string text = err::describe(event).c_str();
 
     EXPECT_TRUE(text.starts_with("[fault] Invariant at ")) << text;
     EXPECT_NE(text.find("\n  ParseCode::invalid: bad header\n"), std::string::npos) << text;

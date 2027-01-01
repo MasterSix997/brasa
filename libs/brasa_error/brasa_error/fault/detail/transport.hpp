@@ -1,14 +1,14 @@
 #pragma once
 
+#include <brasa_core/optional.hpp>
+#include <brasa_core/string_view.hpp>
 #include <brasa_error/fault/context.hpp>
 #include <brasa_error/fault/fault.hpp>
 #include <brasa_error/fault/policy.hpp>
 #include <brasa_error/fault/report.hpp>
 
 #include <memory>
-#include <optional>
 #include <source_location>
-#include <string_view>
 
 namespace brasa::err::detail {
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
@@ -22,23 +22,23 @@ namespace brasa::err::detail {
 
     void mark_in_flight(const Fault& fault, const ContextFrame& target) noexcept;
     void clear_in_flight() noexcept;
-    void report_if_swallowed(std::string_view returning_unit);
+    void report_if_swallowed(StringView returning_unit);
 
     struct InFlightFault {
         FaultKind kind;
         std::source_location raised_at;
-        std::string_view target;
+        StringView target;
     };
 
     /// @brief The fault of the current thread that is unwinding toward its unit, if any.
-    [[nodiscard]] std::optional<InFlightFault> fault_in_flight() noexcept;
+    [[nodiscard]] Optional<InFlightFault> fault_in_flight() noexcept;
 
     /// @brief Called after an Abort event reaches the sinks and before the process aborts.
     using AbortHook = void (*)(const ReportEvent& event) noexcept;
     void set_abort_hook(AbortHook hook) noexcept;
     using IntegrityHook = void (*)() noexcept;
     void set_integrity_hook(IntegrityHook hook) noexcept;
-    void write_restricted(std::string_view text) noexcept;
+    void write_restricted(StringView text) noexcept;
 
     /// @brief Asks the innermost policy, or the default one, and keeps the required scope at or above the minimum.
     [[nodiscard]] Resolution resolve(const PolicyQuery& query) noexcept;
@@ -50,7 +50,7 @@ namespace brasa::err::detail {
 
     void break_if_debugger_attached() noexcept;
 
-    [[nodiscard]] std::string_view scope_name(ContainmentScope scope) noexcept;
-    [[nodiscard]] std::string_view frame_name(const ContextFrame& frame) noexcept;
-    void write_stderr(std::string_view text) noexcept;
+    [[nodiscard]] StringView scope_name(ContainmentScope scope) noexcept;
+    [[nodiscard]] StringView frame_name(const ContextFrame& frame) noexcept;
+    void write_stderr(StringView text) noexcept;
 }

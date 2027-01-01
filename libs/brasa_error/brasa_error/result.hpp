@@ -5,6 +5,7 @@
  * @brief Returns success values or typed failures with access, fallback and composition operations.
  */
 
+#include <brasa_core/string_view.hpp>
 #include <brasa_error/detail/domain.hpp>
 #include <brasa_error/detail/error.hpp>
 #include <brasa_error/detail/group.hpp>
@@ -15,7 +16,6 @@
 #include <memory>
 #include <new>
 #include <source_location>
-#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -31,7 +31,7 @@ namespace brasa::err {
         /// @brief Takes the error of a failed `unwrap()` or `expect()`; `expect` has already added its note as a field.
         /// @note Raises an `UnhandledError` fault when `has_faults()` is true; otherwise prints the error and aborts.
         [[noreturn]] BRASA_ERROR_API void raise_failed_unwrap(ErrorRecord&& error, std::source_location site);
-        BRASA_ERROR_API void add_expect_note(ErrorRecord& error, std::string_view note);
+        BRASA_ERROR_API void add_expect_note(ErrorRecord& error, StringView note);
 
         template<typename T>
         struct is_result : std::false_type {};
@@ -295,7 +295,7 @@ namespace brasa::err {
 
         /// @brief Unwraps with an expectation note attached on failure.
         /// @param note Added to the error as the `expect` field, only on failure.
-        [[nodiscard]] T expect(std::string_view note, std::source_location site = std::source_location::current()) && {
+        [[nodiscard]] T expect(StringView note, std::source_location site = std::source_location::current()) && {
             if (m_has_value) {
                 return std::move(m_storage.value);
             }
@@ -548,7 +548,7 @@ namespace brasa::err {
 
         /// @brief Unwraps with an expectation note attached on failure.
         /// @param note Added to the error as the `expect` field, only on failure.
-        void expect(std::string_view note, std::source_location site = std::source_location::current()) && {
+        void expect(StringView note, std::source_location site = std::source_location::current()) && {
             if (has_value_) {
                 return;
             }

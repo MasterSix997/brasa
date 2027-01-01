@@ -21,15 +21,15 @@
 #error "brasa_error was built without the `error_crash` feature"
 #endif
 
+#include <brasa_core/optional.hpp>
+#include <brasa_core/span.hpp>
+#include <brasa_core/string_view.hpp>
 #include <brasa_error/export.h>
 #include <brasa_error/fault/fault.hpp>
 #include <brasa_error/fault/report.hpp>
 
 #include <cstdint>
-#include <optional>
 #include <source_location>
-#include <span>
-#include <string_view>
 
 namespace brasa::err::crash {
     enum class CrashKind : std::uint8_t {
@@ -58,11 +58,11 @@ namespace brasa::err::crash {
         /// @brief The structured exception code, for an Exception crash.
         std::uint32_t exception_code = 0;
         /// @brief Raw return addresses, newest first. For a hard crash they come from a buffer reserved at install.
-        std::span<const std::uintptr_t> frames;
+        Span<const std::uintptr_t> frames;
         /// @brief Short fixed text such as "access violation". Never allocated.
-        std::string_view description;
+        StringView description;
         /// @brief The kind of a fault that was unwinding on the crashing thread, such as one that crossed a noexcept function.
-        std::optional<FaultKind> unwinding_fault;
+        Optional<FaultKind> unwinding_fault;
         /// @brief Where that fault was raised.
         std::source_location unwinding_fault_site;
     };

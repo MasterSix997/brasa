@@ -37,6 +37,22 @@ TEST(Error, SetMessageAndCause_ArePreserved) {
     EXPECT_EQ(error.cause_domain(), err::domain_id<ParseCode>());
 }
 
+TEST(Error, TextArguments_AreCopiedUnlessMoved) {
+    brasa::String copied("copied");
+    brasa::String moved("moved");
+    const char* const moved_block = moved.data();
+
+    auto error = err::fail(FileCode::missing).set_message(copied).add_field("copied", copied).add_field("moved", std::move(moved));
+
+    EXPECT_EQ(copied, "copied");
+    EXPECT_EQ(error.message(), "copied");
+    EXPECT_NE(error.message().data(), copied.data());
+    ASSERT_EQ(error.fields().size(), 2u);
+    EXPECT_EQ(error.fields()[0].value, "copied");
+    EXPECT_NE(error.fields()[0].value.data(), copied.data());
+    EXPECT_EQ(error.fields()[1].value.data(), moved_block);
+}
+
 TEST(Error, Widening_PreservesPayloadAcrossDomains) {
     constexpr auto message = "file absent";
 

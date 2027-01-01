@@ -56,7 +56,22 @@ namespace {
     }
 }
 
-// Every form that shares the default allocator is replaced, so no block goes back to an allocator that did not make it.
+// `counted_default_allocator.cpp` calls these functions to count what the containers of `brasa_core` allocate.
+namespace brasa::err::testing {
+    void count_allocation() noexcept;
+    void count_release() noexcept;
+
+    void count_allocation() noexcept {
+        allocation_count.fetch_add(1, std::memory_order_relaxed);
+    }
+
+    void count_release() noexcept {
+        release_count.fetch_add(1, std::memory_order_relaxed);
+    }
+}
+
+// These forms are replaced together because a block from `std::malloc()` must be freed with `std::free()`.
+// The forms that receive an alignment are not replaced, so their allocations are not counted.
 void* operator new(std::size_t size) {
     return counted_allocation_or_throw(size);
 }
@@ -106,6 +121,15 @@ template<>
 struct brasa::err::domain_traits<Lookup> {
     static constexpr bool capture_origin_trace = false;
 };
+
+TEST(CountedAllocations, ContainerOfTheBaseLibrary_IsCounted) {
+    const auto before_allocation = allocations();
+    const auto before_release = releases();
+    { const brasa::String text("text"); }
+
+    EXPECT_EQ(allocations(), before_allocation + 1);
+    EXPECT_EQ(releases(), before_release + 1);
+}
 
 TEST(SuccessCost, ConstructingSuccess_AllocatesNothing) {
     const auto before = allocations();
@@ -168,11 +192,24 @@ TEST(SuccessCost, EnrichingFailure_Allocates) {
     EXPECT_GT(allocations(), before);
 }
 
+TEST(SuccessCost, OwnedMessage_IsTakenWithoutAllocation) {
+    auto failure = brasa::err::fail(Lookup::miss).set_message("first");
+    brasa::String text(std::string(256, 'x'));
+    const char* const block = text.data();
+
+    const auto before = allocations();
+    failure.set_message(std::move(text));
+    const auto after = allocations();
+
+    EXPECT_EQ(after, before);
+    EXPECT_EQ(failure.message().data(), block);
+}
+
 TEST(SuccessCost, EmptyMessage_AllocatesPayloadInsideLibrary) {
     auto failure = brasa::err::fail(Lookup::miss);
 
     const auto before = allocations();
-    failure.set_message({});
+    failure.set_message("");
     const auto after = allocations();
 
     EXPECT_TRUE(failure.has_details());
@@ -201,7 +238,7 @@ TEST(OwnershipCost, MoveAssignment_ReleasesOldCauseChainAndTransfersPayload) {
         EXPECT_GT(after_move_release, before_move_release);
         EXPECT_FALSE(source.has_details());
         EXPECT_EQ(target.message().size(), 256u);
-        EXPECT_EQ(target.message().front(), 's');
+        EXPECT_EQ(target.message()[0], 's');
     }
     EXPECT_EQ(allocations() - first_allocation, releases() - first_release);
 }

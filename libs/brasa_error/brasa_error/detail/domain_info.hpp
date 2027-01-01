@@ -5,13 +5,13 @@
  * @brief Names type-erased errors through compile-time domain metadata.
  */
 
+#include <brasa_core/string_view.hpp>
 #include <brasa_core/type/enum_name.hpp>
 #include <brasa_core/type/type_name.hpp>
 #include <brasa_error/detail/domain.hpp>
 
 #include <concepts>
 #include <cstdint>
-#include <string_view>
 #include <type_traits>
 
 namespace brasa::err {
@@ -20,9 +20,9 @@ namespace brasa::err {
     /// Compare domains by id. Different modules may hold separate instances.
     struct DomainInfo {
         std::uint64_t id;
-        std::string_view name;
+        StringView name;
         /// @brief Returns an empty view for codes without a known name.
-        std::string_view (*code_name)(std::uint32_t code) noexcept;
+        StringView (*code_name)(std::uint32_t code) noexcept;
         bool capture_origin_trace;
     };
 }
@@ -30,12 +30,12 @@ namespace brasa::err {
 namespace brasa::err::detail {
     template<typename E>
     concept HasDomainName = requires {
-        { domain_traits<E>::name } -> std::convertible_to<std::string_view>;
+        { domain_traits<E>::name } -> std::convertible_to<StringView>;
     };
 
     template<typename E>
     concept HasCodeName = requires(E code) {
-        { domain_traits<E>::code_name(code) } -> std::convertible_to<std::string_view>;
+        { domain_traits<E>::code_name(code) } -> std::convertible_to<StringView>;
     };
 
     template<typename E>
@@ -44,11 +44,11 @@ namespace brasa::err::detail {
     };
 
     template<ErrorDomain E>
-    consteval std::string_view domain_name() {
+    consteval StringView domain_name() {
         if constexpr (HasDomainName<E>)
-            return std::string_view(domain_traits<E>::name);
+            return StringView(domain_traits<E>::name);
         else
-            return to_std(short_type_name<E>());
+            return short_type_name<E>();
     }
 
     template<ErrorDomain E>
@@ -60,12 +60,12 @@ namespace brasa::err::detail {
     }
 
     template<ErrorDomain E>
-    std::string_view code_name(std::uint32_t code) noexcept {
+    StringView code_name(std::uint32_t code) noexcept {
         const auto value = static_cast<E>(code);
         if constexpr (HasCodeName<E>)
-            return std::string_view(domain_traits<E>::code_name(value));
+            return StringView(domain_traits<E>::code_name(value));
         else
-            return to_std(enum_name(value));
+            return enum_name(value);
     }
 
     template<ErrorDomain E>

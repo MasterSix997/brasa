@@ -9,6 +9,9 @@
 #error "brasa_error was built without the error_fault feature"
 #endif
 
+#include <brasa_core/span.hpp>
+#include <brasa_core/string.hpp>
+#include <brasa_core/string_view.hpp>
 #include <brasa_error/detail/domain.hpp>
 #include <brasa_error/detail/error.hpp>
 #include <brasa_error/detail/error_view.hpp>
@@ -19,9 +22,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <source_location>
-#include <span>
-#include <string>
-#include <string_view>
 #include <utility>
 
 namespace brasa::err {
@@ -43,7 +43,7 @@ namespace brasa::err {
 
     template<>
     struct domain_traits<FaultKind> {
-        static constexpr std::string_view stable_key = "brasa.error.fault_kind";
+        static constexpr StringView stable_key = "brasa.error.fault_kind";
     };
 
     /// @brief Error domain of the message given to `panic`.
@@ -51,7 +51,7 @@ namespace brasa::err {
 
     template<>
     struct domain_traits<FaultCode> {
-        static constexpr std::string_view stable_key = "brasa.error.fault_code";
+        static constexpr StringView stable_key = "brasa.error.fault_code";
     };
 
     /// @brief The smallest scope a fault of this kind may be contained at.
@@ -112,8 +112,8 @@ namespace brasa::err {
 
         /// @brief Return addresses captured when the fault was created, not yet resolved to symbols.
         /// @note Empty for Integrity, whose restricted path does not unwind the stack.
-        [[nodiscard]] std::span<const std::uintptr_t> raw_frames() const noexcept {
-            return std::span<const std::uintptr_t>(m_frames.data(), m_frame_count);
+        [[nodiscard]] Span<const std::uintptr_t> raw_frames() const noexcept {
+            return Span<const std::uintptr_t>(m_frames.data(), m_frame_count);
         }
 
         /// @brief Raises the minimum scope to `scope`. A lower scope changes nothing.
@@ -135,5 +135,5 @@ namespace brasa::err {
     };
 
     /// @brief Describes the fault kind, raise site and underlying error.
-    [[nodiscard]] BRASA_ERROR_API std::string describe(const Fault& fault);
+    [[nodiscard]] BRASA_ERROR_API String describe(const Fault& fault);
 }

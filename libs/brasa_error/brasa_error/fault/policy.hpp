@@ -5,19 +5,19 @@
  * @brief Selects report and fault handling before diagnostic formatting.
  */
 
+#include <brasa_core/optional.hpp>
 #include <brasa_error/detail/domain.hpp>
 #include <brasa_error/detail/record.hpp>
 #include <brasa_error/export.h>
 #include <brasa_error/fault/fault.hpp>
 
 #include <cstdint>
-#include <optional>
 
 namespace brasa::err {
     /// @brief What a policy is asked about: a fault being raised, or a call to `report`.
     struct PolicyQuery {
         /// @brief Empty for a `report`.
-        std::optional<FaultKind> fault = std::nullopt;
+        Optional<FaultKind> fault = none;
         /// @brief The fault's own minimum. Unit for a `report`.
         ContainmentScope min_scope = ContainmentScope::Unit;
         std::uint64_t domain = 0;

@@ -11,7 +11,6 @@
 
 #include <concepts>
 #include <cstdint>
-#include <string_view>
 #include <type_traits>
 
 namespace brasa::err {
@@ -25,8 +24,8 @@ namespace brasa::err {
     ///
     /// @code
     /// template<> struct domain_traits<FileError> {
-    ///     static constexpr std::string_view stable_key = "my_game.file_error";
-    ///     static constexpr std::string_view name = "File";
+    ///     static constexpr StringView stable_key = "my_game.file_error";
+    ///     static constexpr StringView name = "File";
     /// };
     /// @endcode
     template<typename Domain>
@@ -46,19 +45,15 @@ namespace brasa::err {
 }
 
 namespace brasa::err::detail {
-    constexpr std::string_view to_std(StringView text) noexcept {
-        return std::string_view(text.data(), text.size());
-    }
-
     /// @brief The qualified name of `E`, such as `my_game::FileError`.
     template<typename E>
-    consteval std::string_view compiler_type_key() {
-        return to_std(type_name<E>());
+    consteval StringView compiler_type_key() {
+        return type_name<E>();
     }
 
     template<typename E>
     concept HasStableKey = requires {
-        { domain_traits<E>::stable_key } -> std::convertible_to<std::string_view>;
+        { domain_traits<E>::stable_key } -> std::convertible_to<StringView>;
     };
 }
 
@@ -68,9 +63,9 @@ namespace brasa::err {
     /// Two domains with the same name in the anonymous namespaces of different files have the same ID. Give them a stable_key.
     template<ErrorDomain E>
     consteval std::uint64_t domain_id() {
-        constexpr std::string_view key = [] {
+        constexpr StringView key = [] {
             if constexpr (detail::HasStableKey<E>)
-                return std::string_view(domain_traits<E>::stable_key);
+                return StringView(domain_traits<E>::stable_key);
             else
                 return detail::compiler_type_key<E>();
         }();

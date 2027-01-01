@@ -175,18 +175,22 @@ TEST(Metadata, With_ConvertsSupportedValues) {
         .with("literal", "text")
         .with("ratio", 0.5)
         .with("ok", false)
+        .with("string", String("owned"))
+        .with("view", StringView("viewed"))
         .with("point", metadata::Point{1, 2})
         .with(ERR_FIELD(offset));
 
     const auto fields = error.fields();
-    ASSERT_EQ(fields.size(), 6u);
+    ASSERT_EQ(fields.size(), 8u);
     EXPECT_EQ(fields[0].value, "save.dat");
     EXPECT_EQ(fields[1].value, "text");
     EXPECT_EQ(fields[2].value, "0.5");
     EXPECT_EQ(fields[3].value, "false");
-    EXPECT_EQ(fields[4].value, "(1, 2)");
-    EXPECT_EQ(fields[5].key, "offset");
-    EXPECT_EQ(fields[5].value, "4096");
+    EXPECT_EQ(fields[4].value, "owned");
+    EXPECT_EQ(fields[5].value, "viewed");
+    EXPECT_EQ(fields[6].value, "(1, 2)");
+    EXPECT_EQ(fields[7].key, "offset");
+    EXPECT_EQ(fields[7].value, "4096");
 }
 
 TEST(Metadata, CaptureOptOut_CreatesNoPayload) {
@@ -200,7 +204,7 @@ TEST(Metadata, Describe_ListsIdentityFieldsOriginAndCauses) {
     auto error = three_layers();
     error.with("asset", "hero.mesh");
 
-    const std::string text = err::describe(error.view());
+    const std::string text = err::describe(error.view()).c_str();
 
     EXPECT_TRUE(text.starts_with("Asset::corrupt\n  asset: hero.mesh\n  at ")) << text;
     EXPECT_NE(text.find("\n  caused by ParseCode::invalid: bad header\n    at "), std::string::npos) << text;

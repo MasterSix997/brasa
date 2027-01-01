@@ -1,15 +1,18 @@
 #include "report.hpp"
 
+#include <brasa_core/optional.hpp>
+#include <brasa_core/string.hpp>
+#include <brasa_core/string_view.hpp>
 #include <brasa_stacktrace/resolver.hpp>
 #include <brasa_error/fault/context.hpp>
 #include <brasa_error/fault/detail/transport.hpp>
 
 #include <algorithm>
 #include <charconv>
+#include <cstdint>
 #include <cstdio>
 #include <memory>
 #include <mutex>
-#include <string>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -24,14 +27,14 @@ namespace brasa::err {
         std::vector<std::shared_ptr<ReportSink>> g_sinks;
         thread_local bool t_dispatching = false;
 
-        void append_number(std::string& out, std::uint64_t value) {
+        void append_number(String& out, std::uint64_t value) {
             char buffer[24];
             const auto converted = std::to_chars(buffer, buffer + sizeof(buffer), value);
-            out.append(buffer, converted.ptr);
+            out.append(StringView(buffer, static_cast<std::uint32_t>(converted.ptr - buffer)));
         }
 
-        void append_site(std::string& out, Origin site) {
-            const std::string_view function = site.function ? site.function : "";
+        void append_site(String& out, Origin site) {
+            const StringView function = site.function ? site.function : "";
             if (!function.empty()) {
                 out += function;
                 out += " (";
@@ -43,12 +46,12 @@ namespace brasa::err {
                 out += ')';
         }
 
-        void append_kind(std::string& out, FaultKind kind) {
+        void append_kind(String& out, FaultKind kind) {
             out += domain_info<FaultKind>().code_name(static_cast<std::uint32_t>(kind));
         }
 
-        void append_indented_error(std::string& out, ErrorView error) {
-            const std::string text = describe(error);
+        void append_indented_error(String& out, ErrorView error) {
+            const String text = describe(error);
             out += "\n  ";
             for (const char c : text) {
                 out += c;
@@ -57,7 +60,7 @@ namespace brasa::err {
             }
         }
 
-        void append_stack(std::string& out, const ReportEvent& event) {
+        void append_stack(String& out, const ReportEvent& event) {
             if (event.frames.empty())
                 return;
 
@@ -89,8 +92,8 @@ namespace brasa::err {
         }
     }
 
-    std::string describe(const Fault& fault) {
-        std::string out = "[fault] ";
+    String describe(const Fault& fault) {
+        String out("[fault] ");
         append_kind(out, fault.kind());
         out += " at ";
         append_site(out, Origin::from(fault.raised_at()));
@@ -105,10 +108,10 @@ namespace brasa::err {
         return *m_stack;
     }
 
-    std::string describe(const ReportEvent& event) {
-        std::string out;
+    String describe(const ReportEvent& event) {
+        String out;
         if (event.kind == ReportKind::Swallowed) {
-            out = "[fault] swallowed ";
+            out += "[fault] swallowed ";
             if (event.fault)
                 append_kind(out, *event.fault);
 
@@ -118,9 +121,9 @@ namespace brasa::err {
             out += event.note;
         } else {
             if (event.kind == ReportKind::Report) {
-                out = "[report] at ";
+                out += "[report] at ";
             } else {
-                out = "[fault] ";
+                out += "[fault] ";
                 if (event.fault)
                     append_kind(out, *event.fault);
 
@@ -138,7 +141,7 @@ namespace brasa::err {
 
         if (event.kind == ReportKind::Fault || event.kind == ReportKind::Abort) {
             out += "\n  resolution: required ";
-            out += event.required ? detail::scope_name(*event.required) : std::string_view("?");
+            out += event.required ? detail::scope_name(*event.required) : StringView("?");
             if (event.kind == ReportKind::Fault) {
                 out += ", contained by ";
                 out += event.contained_by;
@@ -215,19 +218,19 @@ namespace brasa::err::detail {
         t_dispatching = false;
     }
 
-    std::optional<Resolution> begin_report(std::uint64_t domain, std::uint32_t code, Origin site) noexcept {
+    Optional<Resolution> begin_report(std::uint64_t domain, std::uint32_t code, Origin site) noexcept {
         contaminate_frames();
         const PolicyQuery query{.domain = domain, .code = code, .site = site};
         const Resolution resolution = resolve(query);
         if (!resolution.report && !resolution.debug_break)
-            return std::nullopt;
+            return none;
 
         return resolution;
     }
 
     void emit_report(ErrorView error, const Resolution& resolution) {
         if (resolution.report) {
-            const std::string context = context_path();
+            const String context = context_path();
             ReportEvent event;
             event.kind = ReportKind::Report;
             event.error = error;
@@ -241,7 +244,7 @@ namespace brasa::err::detail {
             break_if_debugger_attached();
     }
 
-    std::string_view scope_name(ContainmentScope scope) noexcept {
+    StringView scope_name(ContainmentScope scope) noexcept {
         switch (scope) {
             case ContainmentScope::Unit:
                 return "Unit";
@@ -253,11 +256,11 @@ namespace brasa::err::detail {
         return "?";
     }
 
-    std::string_view frame_name(const ContextFrame& frame) noexcept {
-        return frame.name.empty() ? std::string_view("<unnamed>") : frame.name;
+    StringView frame_name(const ContextFrame& frame) noexcept {
+        return frame.name.empty() ? StringView("<unnamed>") : frame.name;
     }
 
-    void write_stderr(std::string_view text) noexcept {
+    void write_stderr(StringView text) noexcept {
         // One write per report, so reports from different threads do not interleave line by line.
         std::fwrite(text.data(), 1, text.size(), stderr);
         std::fflush(stderr);
